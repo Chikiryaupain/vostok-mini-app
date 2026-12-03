@@ -5,12 +5,13 @@ const telegramUser = telegram?.initDataUnsafe?.user?.id;
 const storageKey = 'vostok-quest.v1' + (telegramUser ? '.' + telegramUser : '');
 const total = quest.sectors.length;
 const route = [...quest.sectors, quest.reserve];
-const fresh = () => ({ started: false, opened: 0, pending: false, rewarded: false });
+const fresh = () => ({ started: false, opened: 0, pending: false, rewarded: false, finished: false });
 let progress = load();
 let screen = initialScreen();
 let selected = Math.min(progress.opened, total - 1);
 let code = '';
 let codeScreenHeight = 0;
+let codeScreenWidth = 0;
 let questionScrollTop = 0;
 
 function load() {
@@ -23,6 +24,7 @@ function load() {
       pending: saved.pending === true && saved.opened < total,
       // The original eight-sector route already granted its prize.
       rewarded: saved.rewarded === true && saved.opened >= 8,
+      finished: saved.finished === true,
     };
   } catch {
     return fresh();
@@ -34,7 +36,7 @@ function save() {
 }
 
 function initialScreen() {
-  if (progress.rewarded) return 'reward';
+  if (progress.rewarded) return progress.finished ? 'welcome' : 'reward';
   if (progress.pending) return 'confirmed';
   if (progress.opened === total) return 'mission';
   return progress.started ? 'map' : 'welcome';
@@ -232,7 +234,12 @@ function statusScreen(kind) {
     <div class="result-center">
       <div class="status-icon" aria-hidden="true">
         <svg class="sector-diamonds" viewBox="0 0 320 214" fill="none" aria-hidden="true">
-          <g id="sector-rings"><path class="diamond-outer" pathLength="100" d="M160 3 264 107 160 211 56 107Z" stroke="#536f92" stroke-dasharray="6 1 .4 1"/>
+          <defs><path id="sector-perimeter" pathLength="100" d="M160 3 264 107 160 211 56 107Z"/></defs>
+          <g id="sector-rings">
+          <g class="diamond-outer">
+            <use class="diamond-track" href="#sector-perimeter" stroke="#536f92" stroke-dasharray="6 1 .4 1"/>
+            <use class="diamond-tracer" href="#sector-perimeter" stroke-dasharray="6.5 43.5" stroke-linecap="round"/>
+          </g>
           <path class="diamond-middle" pathLength="100" d="M160 23 244 107 160 191 76 107Z" stroke="#456994"/>
           <g class="diamond-light"><path pathLength="100" d="M160 35 232 107 160 179 88 107Z" stroke="#bbdfff" stroke-width="2.5" stroke-linejoin="round"/></g>
           <path class="diamond-accents" d="m151 36 9-9 9 9m62 62 9 9-9 9m-62 62-9 9-9-9m-62-62-9-9 9-9" stroke="#78b9eb" stroke-width="2"/>
@@ -293,8 +300,9 @@ const views = {
   welcome: () => `<section class="screen welcome">
     <div class="hero">${title('<span class="operation-label">Операция</span> «Восток»', 'display')}</div>
     <div class="welcome-intro">
-      <p>Пройди залы музея, ответь на вопросы Ивонны и собери ракету к старту.</p>
-      ${button(progress.rewarded ? 'К награде' : progress.started ? 'Продолжить квест' : 'Отправиться в путь', 'start')}
+      <p>Исследуй музей,<br>ответь на вопросы Ивонны<br>и собери ракету к старту.</p>
+      ${progress.rewarded ? button('Принять участие', 'participate') :
+        button(progress.started ? 'Продолжить квест' : 'Отправиться в путь', 'start')}
     </div>
   </section>`,
   briefing: () => `<section class="screen briefing">
@@ -334,7 +342,7 @@ const views = {
     ${earth}
     <div class="card briefing-card">
       <div class="eyebrow mono mission-label">Награда разблокирована</div>
-      ${title('Поздравляем<br>с успешным<br>прохождением!')}
+      ${title('Поздравляем<br>с успешным<br>прохождением')}
       <p>Тебя ждёт <span class="reward-name">памятный подарок коллаборации</span>. ${quest.reward}</p>
     </div>
     <div class="actions">
@@ -365,6 +373,41 @@ const codeViewport = new ResizeObserver(([{ target: scroll }]) => {
   if (document.activeElement?.id === 'code' && scroll.isConnected) scroll.scrollTop = scroll.scrollHeight;
 });
 
+function visibleAnswerHeight(shell) {
+  const viewport = window.visualViewport;
+  const bottom = viewport?.scale === 1 ? viewport.offsetTop + viewport.height : innerHeight;
+  const hostHeight = inTelegram && telegram.viewportHeight > 0 ? telegram.viewportHeight : Infinity;
+  return Math.min(hostHeight, bottom - shell.getBoundingClientRect().top);
+}
+
+function syncAnswerViewport() {
+  if (!codeScreenHeight) return;
+  const form = app.querySelector('#code-form');
+  if (!form) return;
+  const shell = form.closest('.app-shell');
+  if (codeScreenWidth !== innerWidth) {
+    // The host may still report the keyboard height in the new orientation.
+    // Until we leave this question, let the native viewport grow as the keyboard retreats.
+    shell.style.setProperty('--rotated-answer-height', '100dvh');
+    shell.style.removeProperty('--answer-rest-height');
+    codeScreenHeight = shell.clientHeight;
+    codeScreenWidth = innerWidth;
+  }
+  const visible = visibleAnswerHeight(shell);
+  if (form.hidden) {
+    shell.style.removeProperty('--answer-keyboard-space');
+    // Telegram can still report the keyboard height after the native keyboard has gone.
+    const stable = inTelegram && telegram.viewportStableHeight > 0 ? telegram.viewportStableHeight : Infinity;
+    if (Math.min(visible, stable) >= codeScreenHeight - 80) {
+      shell.style.removeProperty('--answer-rest-height');
+      codeScreenHeight = 0;
+    }
+  } else {
+    shell.style.setProperty('--answer-rest-height', codeScreenHeight + 'px');
+    shell.style.setProperty('--answer-keyboard-space', Math.max(0, shell.clientHeight - visible) + 'px');
+  }
+}
+
 function openAnswer() {
   const form = app.querySelector('#code-form');
   if (!form?.hidden) return;
@@ -373,9 +416,12 @@ function openAnswer() {
   const opener = shell.querySelector('[data-action="open-answer"]');
   questionScrollTop = scroll.scrollTop;
   codeScreenHeight = shell.clientHeight;
+  codeScreenWidth = innerWidth;
   opener.setAttribute('aria-expanded', 'true');
   opener.hidden = true;
   form.hidden = false;
+  syncAnswerViewport();
+  measureDock(shell.querySelector('.floating-controls'));
   form.elements.code.focus({ preventScroll: true });
   scroll.scrollTop = scroll.scrollHeight;
   codeViewport.observe(scroll);
@@ -391,6 +437,8 @@ function closeAnswer() {
   const opener = app.querySelector('[data-action="open-answer"]');
   opener.setAttribute('aria-expanded', 'false');
   opener.hidden = false;
+  syncAnswerViewport();
+  measureDock(form.closest('.floating-controls'));
   opener.focus({ preventScroll: true });
   app.querySelector('.screen-scroll').scrollTop = questionScrollTop;
   return true;
@@ -398,8 +446,11 @@ function closeAnswer() {
 
 function render(animate = true) {
   codeViewport.disconnect();
+  codeScreenHeight = 0;
   dockSize.disconnect();
   app.innerHTML = `<div class="app-shell" data-screen="${screen}" ${animate ? 'data-enter' : ''}>
+    ${['confirmed', 'incorrect', 'unlocked', 'mission', 'reward'].includes(screen)
+      ? '<span class="contour-sweep" aria-hidden="true"></span>' : ''}
     <div class="screen-scroll">
       <header>
         <button class="brand-restart" type="button" data-action="restart" aria-label="Начать квест заново — Endfield × Музей космонавтики" title="Начать квест заново">${brand}</button>
@@ -461,12 +512,12 @@ function haptic(type) {
   } catch { /* Сбой тактильного отклика не должен прерывать квест. */ }
 }
 
-function restart() {
+function restart(firstScreen = 'welcome') {
   progress = fresh();
   selected = 0;
   code = '';
   save();
-  go('welcome');
+  go(firstScreen);
 }
 
 function handleAction(action) {
@@ -476,6 +527,9 @@ function handleAction(action) {
   }
   switch (action) {
     case 'start': go(progress.started ? initialScreen() : 'briefing'); break;
+    case 'participate':
+      if (progress.rewarded) restart('briefing');
+      break;
     case 'begin':
       progress.started = true;
       save();
@@ -522,7 +576,11 @@ function handleAction(action) {
       save();
       go('reward');
       break;
-    case 'finish': go('welcome'); break;
+    case 'finish':
+      progress.finished = true;
+      save();
+      go('welcome');
+      break;
     case 'restart':
       if (inTelegram && telegram.isVersionAtLeast?.('6.2')) {
         telegram.showConfirm('Начать заново и сбросить прогресс?', ok => { if (ok) restart(); });
@@ -562,15 +620,18 @@ app.addEventListener('input', event => {
 
 function dismissCodeKeyboard(form) {
   const shell = form.closest('.app-shell');
-  const wasShortened = codeScreenHeight - shell.clientHeight > 80;
+  const restoredHeight = () => Math.min(visibleAnswerHeight(shell),
+    inTelegram && telegram.viewportStableHeight > 0 ? telegram.viewportStableHeight : Infinity);
+  const wasShortened = shell.clientHeight - restoredHeight() > 8;
   form.elements.code.blur();
-  if (!wasShortened) return;
+  if (!wasShortened) return true;
 
-  // Some webviews restore a different height when their browser toolbar reappears.
+  // The result also uses Telegram's stable height, which can arrive after visualViewport.
   return new Promise(resolve => {
     const deadline = performance.now() + 1000;
     function checkHeight() {
-      if (!form.isConnected || shell.clientHeight >= codeScreenHeight - 8 || performance.now() >= deadline) resolve();
+      if (!form.isConnected || restoredHeight() >= shell.clientHeight - 8) resolve(true);
+      else if (performance.now() >= deadline) resolve(false);
       else requestAnimationFrame(checkHeight);
     }
     requestAnimationFrame(checkHeight);
@@ -598,8 +659,13 @@ async function checkAnswer(form) {
     form.classList.add('rejecting');
     await new Promise(resolve => setTimeout(resolve, 420));
   }
-  await keyboardClosed;
-  if (form.isConnected) go(valid ? 'confirmed' : 'incorrect');
+  const hostRestored = await keyboardClosed;
+  if (form.isConnected) {
+    const rotated = form.closest('.app-shell').style.getPropertyValue('--rotated-answer-height');
+    go(valid ? 'confirmed' : 'incorrect');
+    // A rotated or unresponsive webview may still be catching up with its native bounds.
+    if (rotated || !hostRestored) app.querySelector('.app-shell').style.height = '100dvh';
+  }
 }
 
 // iOS can resize the visible viewport without resizing the layout viewport.
@@ -610,10 +676,14 @@ function syncViewport() {
   } else {
     app.style.removeProperty('--visible-height');
   }
+  syncAnswerViewport();
 }
 syncViewport();
 window.visualViewport?.addEventListener('resize', syncViewport);
+window.visualViewport?.addEventListener('scroll', syncAnswerViewport);
+window.addEventListener('resize', syncViewport);
 if (inTelegram) {
+  telegram.onEvent?.('viewportChanged', syncViewport);
   app.classList.add('telegram');
   telegram.expand();
   if (telegram.isVersionAtLeast?.('6.1')) {
