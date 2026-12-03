@@ -78,6 +78,9 @@ button { cursor: pointer; touch-action: manipulation; }
 .app-shell[data-screen="map"]::before {
   opacity: .18;
 }
+.app-shell[data-screen="welcome"]::before {
+  opacity: .12;
+}
 .app-shell::after {
   z-index: -1;
   background:
@@ -146,21 +149,21 @@ header {
   flex: 1;
   min-height: 380px;
   margin-inline: -16px;
+  background: url("./assets/yvonne-cutout.webp") center clamp(32px, 6dvh, 54px) / cover no-repeat;
 }
-.hero::before {
+.hero::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: url("./assets/yvonne-cutout.webp") center clamp(32px, 6dvh, 54px) / cover no-repeat;
-  -webkit-mask-image: linear-gradient(to bottom, black 66%, #000c 77%, #0003 92%, transparent);
-  mask-image: linear-gradient(to bottom, black 66%, #000c 77%, #0003 92%, transparent);
+  inset: auto 0 0;
+  height: 25%;
+  background: linear-gradient(to bottom, transparent, #0d0d0c24 25%, #0d0d0c78 58%, #0d0d0cd9 85%, var(--background));
   pointer-events: none;
 }
 .hero h1 { position: relative; z-index: 1; padding: clamp(8px, 2.5dvh, 24px) 10px 0; text-align: center; letter-spacing: .035em; text-shadow: 0 2px 18px #000; }
 .welcome-intro {
   display: grid; gap: 24px; margin-inline: -16px; padding: 9px 16px clamp(12px, 3dvh, 28px);
   text-align: center;
-  background: radial-gradient(ellipse 52% 54% at 50% 43%, #0d0d0ce0 35%, transparent);
+  background: linear-gradient(to bottom, var(--background), #0d0d0ce6 48%, transparent);
 }
 .welcome-intro p { font-size: clamp(20px, 6.4vw, 28px); line-height: 1.14; }
 
