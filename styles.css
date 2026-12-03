@@ -62,35 +62,29 @@ button { cursor: pointer; touch-action: manipulation; }
   isolation: isolate;
   overflow: clip;
 }
-.app-shell[data-screen="welcome"] {
-  background-image: url("./assets/texture.webp");
-  background-size: auto max(100%, 714px);
-  background-position: center top;
-  background-blend-mode: multiply;
-}
-.app-shell:not([data-screen="welcome"])::before,
-.app-shell:not([data-screen="welcome"])::after {
+.app-shell::before,
+.app-shell::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.app-shell:not([data-screen="welcome"])::before {
+.app-shell::before {
   z-index: -2;
   background: var(--terrain-layer);
   filter: grayscale(1) brightness(1.75);
-  opacity: .32;
+  opacity: .24;
 }
 .app-shell[data-screen="map"]::before {
-  opacity: .23;
+  opacity: .18;
 }
-.app-shell:not([data-screen="welcome"])::after {
+.app-shell::after {
   z-index: -1;
   background:
     radial-gradient(ellipse 66% 45% at 50% 54%, #0d0d0ce8 9%, #0d0d0c77 62%, transparent),
     linear-gradient(180deg, #0d0d0c75, transparent 17% 83%, #0d0d0c66),
-    linear-gradient(#ffffff08 1px, transparent 1px) center / 48px 48px,
-    linear-gradient(90deg, #ffffff08 1px, transparent 1px) center / 48px 48px;
+    linear-gradient(#ffffff06 1px, transparent 1px) center / 48px 48px,
+    linear-gradient(90deg, #ffffff06 1px, transparent 1px) center / 48px 48px;
 }
 
 header {
@@ -157,14 +151,17 @@ header {
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(to bottom, transparent 66%, rgba(13,13,12,.24) 77%, rgba(13,13,12,.82) 92%, #0d0d0c 100%),
-    url("./assets/yvonne-cutout.webp") center clamp(32px, 6dvh, 54px) / cover no-repeat;
+  background: url("./assets/yvonne-cutout.webp") center clamp(32px, 6dvh, 54px) / cover no-repeat;
+  -webkit-mask-image: linear-gradient(to bottom, black 66%, #000c 77%, #0003 92%, transparent);
+  mask-image: linear-gradient(to bottom, black 66%, #000c 77%, #0003 92%, transparent);
   pointer-events: none;
 }
-.welcome-intro { background: #0d0d0c; margin-inline: -16px; padding-inline: 16px; }
 .hero h1 { position: relative; z-index: 1; padding: clamp(8px, 2.5dvh, 24px) 10px 0; text-align: center; letter-spacing: .035em; text-shadow: 0 2px 18px #000; }
-.welcome-intro { text-align: center; display: grid; gap: 24px; padding: 9px 16px clamp(12px, 3dvh, 28px); }
+.welcome-intro {
+  display: grid; gap: 24px; margin-inline: -16px; padding: 9px 16px clamp(12px, 3dvh, 28px);
+  text-align: center;
+  background: radial-gradient(ellipse 52% 54% at 50% 43%, #0d0d0ce0 35%, transparent);
+}
 .welcome-intro p { font-size: clamp(20px, 6.4vw, 28px); line-height: 1.14; }
 
 .earth {
@@ -604,7 +601,6 @@ html[data-motion="on"] [data-enter] .sector-credit {
   isolation: isolate;
   width: min(100%, 320px);
   height: 214px;
-  overflow: hidden;
 }
 @container (max-height: 730px) {
   .app-shell header { min-height: 52px; }
@@ -619,20 +615,37 @@ html[data-motion="on"] [data-enter] .sector-credit {
   .result { min-height: 0; }
   .result .status-icon { height: clamp(116px, 25cqh, 190px); }
 }
-.result.mission { --mark-color: #ffd45c; }
+.result.mission, .reward-art { --mark-color: #ffd45c; }
 .result.confirmed { --mark-color: #75e79a; }
 .result.incorrect { --mark-color: #ff777f; }
-.result:is(.confirmed,.incorrect,.mission) :is(.sector-diamonds,.unlock-symbol) { color: var(--mark-color); }
-:is(.confirmed,.incorrect,.mission) .sector-diamonds path { stroke: currentColor; }
-:is(.confirmed,.incorrect,.mission) .diamond-track { opacity: .45; }
+.result.unlocked { --mark-color: #8bc7ff; }
+.sector-diamonds {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  color: var(--mark-color);
+  filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 5px currentColor);
+}
+.diamond-track { stroke-opacity: .46; }
 .diamond-tracer { display: none; }
-:is(.confirmed,.incorrect,.mission) .diamond-middle { stroke-opacity: .65; }
-:is(.confirmed,.incorrect,.mission) .diamond-light path { filter: drop-shadow(0 0 4px currentColor); }
-.sector-diamonds { position: absolute; inset: 0; width: 100%; height: 100%; }
-.diamond-light path { filter: drop-shadow(0 0 4px #6caeff); }
-.result .unlock-symbol {
-  z-index: 1; width: 74px; color: #f0f6ff;
-  filter: drop-shadow(0 2px 4px #0d1d33);
+.diamond-middle .diamond-rail { stroke-opacity: .62; stroke-width: 1.25; }
+.diamond-light .diamond-rail { stroke-opacity: .86; stroke-width: 2; }
+.inner-tracer {
+  stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-dashoffset: -9;
+}
+.diamond-light .inner-tracer { stroke-dashoffset: -64; }
+.unlock-symbol {
+  position: relative; width: 74px; overflow: visible;
+  color: color-mix(in srgb, var(--mark-color) 78%, white);
+  filter: drop-shadow(0 0 3px var(--mark-color)) drop-shadow(0 0 7px var(--mark-color));
+}
+.reward-art { position: relative; }
+.reward-art .status-icon {
+  position: absolute; inset: auto 12px 12px auto;
+  width: clamp(80px, 24vw, 106px); max-width: 32%; max-height: calc(100% - 24px); margin: 0;
+  background: radial-gradient(closest-side, #11151cd9 32%, #11151cad 70%, transparent);
+}
+.reward-art .unlock-symbol { width: 40%; }
+.reward-art .sector-diamonds {
+  filter: drop-shadow(0 0 1px currentColor) drop-shadow(0 0 3px currentColor);
 }
 html[data-motion="on"] [data-enter]  .status-icon { animation: none; }
 html[data-motion="on"] [data-enter] .result .unlock-symbol {
@@ -656,9 +669,14 @@ html[data-motion="on"] [data-enter] .result #sector-rings > * {
 @media (prefers-reduced-motion: no-preference) {
   html[data-motion="on"] .diamond-tracer {
     display: inline;
-    color: var(--mark-color, #bbdfff); stroke: currentColor; stroke-width: 1.8;
-    filter: drop-shadow(0 0 2px currentColor);
+    stroke: currentColor; stroke-width: 1.8;
     animation: perimeter-sweep 4.8s linear infinite;
+  }
+  html[data-motion="on"] .inner-tracer {
+    animation: inner-sweep 9.6s linear -1s infinite;
+  }
+  html[data-motion="on"] .diamond-light .inner-tracer {
+    animation-direction: reverse; animation-delay: -3.2s;
   }
   html[data-motion="on"] .contour-sweep {
     display: block; position: absolute; inset: 0; z-index: -1;
@@ -668,13 +686,14 @@ html[data-motion="on"] [data-enter] .result #sector-rings > * {
   }
   .contour-sweep::before, .contour-sweep::after {
     content: ""; position: absolute; inset-block-start: 4%; width: 44%; height: 40%;
-    background: radial-gradient(ellipse at var(--outer-edge) 50%, #fff9, #fff5 32%, transparent 76%);
+    background: radial-gradient(ellipse at var(--outer-edge) 50%, #fff7, #fff4 32%, transparent 76%);
     animation: contour-scan 4.8s ease-in-out infinite alternate;
   }
   .contour-sweep::before { left: 0; --outer-edge: 0%; }
   .contour-sweep::after { right: 0; --outer-edge: 100%; animation-direction: alternate-reverse; }
 }
 @keyframes perimeter-sweep { to { stroke-dashoffset: -50; } }
+@keyframes inner-sweep { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
 @keyframes contour-scan { to { transform: translateY(132%); } }
 @media (prefers-reduced-motion: reduce) {
   .app-shell:is([data-screen="confirmed"], [data-screen="incorrect"], [data-screen="unlocked"],

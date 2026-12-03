@@ -214,6 +214,43 @@ function answerForm() {
     </form>`;
 }
 
+function statusMark(kind) {
+  const reward = kind === 'reward';
+  return `<div class="status-icon" aria-hidden="true">
+    <svg class="sector-diamonds" viewBox="${reward ? '40 -13 240 240' : '0 0 320 214'}" fill="none">
+      <defs>
+        <path id="sector-perimeter" pathLength="100" d="M160 3 264 107 160 211 56 107Z"/>
+        <path id="sector-middle" pathLength="100" d="M160 23 244 107 160 191 76 107Z"/>
+        <path id="sector-inner" pathLength="100" d="M160 35 232 107 160 179 88 107Z"/>
+      </defs>
+      <g id="sector-rings" stroke="currentColor" stroke-linejoin="round">
+        <g class="diamond-outer">
+          <use class="diamond-track" href="#sector-perimeter" stroke-dasharray="6 1 .4 1"/>
+          <use class="diamond-tracer" href="#sector-perimeter" stroke-dasharray="6.5 43.5" stroke-linecap="round"/>
+        </g>
+        <g class="diamond-middle">
+          <use class="diamond-rail" href="#sector-middle"/>
+          <use class="inner-tracer" href="#sector-middle" stroke-dasharray="14 86"/>
+        </g>
+        <g class="diamond-light">
+          <use class="diamond-rail" href="#sector-inner"/>
+          <use class="inner-tracer" href="#sector-inner" stroke-dasharray="10 90"/>
+        </g>
+        <path class="diamond-accents" d="m151 36 9-9 9 9m62 62 9 9-9 9m-62 62-9 9-9-9m-62-62-9-9 9-9" stroke-width="2"/>
+      </g>
+    </svg>
+    <svg class="unlock-symbol" viewBox="0 0 100 100">
+      ${reward || kind === 'mission' ? `<g fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round">
+      <path d="M29 26H15v8q0 17 21 18m35-26h14v8q0 17-21 18"/>
+      <path d="M28 20h44l-3 23q-3 17-19 21-16-4-19-21Z" fill="currentColor"/>
+      <path d="M50 62v14m-14 5h28l-6-6H42Z"/>
+    </g>` : kind === 'unlocked' ? `<path d="M34 51V34a16 16 0 0 1 32 0v17" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+    <rect x="24" y="48" width="52" height="38" rx="8" fill="currentColor"/>
+    <path d="M50 61v10" stroke="#12232b" stroke-width="6" stroke-linecap="round"/>` : `<path d="${kind === 'confirmed' ? 'M20 51l20 20 40-43' : 'M27 27l46 46M73 27L27 73'}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`}
+    </svg>
+  </div>`;
+}
+
 function statusScreen(kind) {
   const sector = quest.sectors[progress.opened - 1];
   const messages = {
@@ -232,28 +269,7 @@ function statusScreen(kind) {
   return `<section class="screen result ${kind}">
     ${result.tag ? `<div class="eyebrow mono result-tag">${result.tag}</div>` : ''}
     <div class="result-center">
-      <div class="status-icon" aria-hidden="true">
-        <svg class="sector-diamonds" viewBox="0 0 320 214" fill="none" aria-hidden="true">
-          <defs><path id="sector-perimeter" pathLength="100" d="M160 3 264 107 160 211 56 107Z"/></defs>
-          <g id="sector-rings">
-          <g class="diamond-outer">
-            <use class="diamond-track" href="#sector-perimeter" stroke="#536f92" stroke-dasharray="6 1 .4 1"/>
-            <use class="diamond-tracer" href="#sector-perimeter" stroke-dasharray="6.5 43.5" stroke-linecap="round"/>
-          </g>
-          <path class="diamond-middle" pathLength="100" d="M160 23 244 107 160 191 76 107Z" stroke="#456994"/>
-          <g class="diamond-light"><path pathLength="100" d="M160 35 232 107 160 179 88 107Z" stroke="#bbdfff" stroke-width="2.5" stroke-linejoin="round"/></g>
-          <path class="diamond-accents" d="m151 36 9-9 9 9m62 62 9 9-9 9m-62 62-9 9-9-9m-62-62-9-9 9-9" stroke="#78b9eb" stroke-width="2"/>
-        </g>
-        </svg><svg class="unlock-symbol" viewBox="0 0 100 100" aria-hidden="true">
-          ${kind === 'mission' ? `<g fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round">
-            <path d="M29 26H15v8q0 17 21 18m35-26h14v8q0 17-21 18"/>
-            <path d="M28 20h44l-3 23q-3 17-19 21-16-4-19-21Z" fill="currentColor"/>
-            <path d="M50 62v14m-14 5h28l-6-6H42Z"/>
-          </g>` : kind === 'unlocked' ? `<path d="M34 51V34a16 16 0 0 1 32 0v17" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
-          <rect x="24" y="48" width="52" height="38" rx="8" fill="currentColor"/>
-          <path d="M50 61v10" stroke="#12232b" stroke-width="6" stroke-linecap="round"/>` : `<path d="${kind === 'confirmed' ? 'M20 51l20 20 40-43' : 'M27 27l46 46M73 27L27 73'}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`}
-        </svg>
-      </div>
+      ${statusMark(kind)}
       ${title(result.title)}
       <p>${result.body}</p>
     </div>
@@ -339,7 +355,7 @@ const views = {
   unlocked: () => statusScreen('unlocked'),
   mission: () => statusScreen('mission'),
   reward: () => `<section class="screen briefing">
-    ${earth}
+    <div class="earth reward-art" aria-hidden="true">${statusMark('reward')}</div>
     <div class="card briefing-card">
       <div class="eyebrow mono mission-label">Награда разблокирована</div>
       ${title('Поздравляем<br>с успешным<br>прохождением')}
