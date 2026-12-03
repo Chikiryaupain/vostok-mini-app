@@ -73,12 +73,6 @@ button { cursor: pointer; touch-action: manipulation; }
   z-index: -2;
   background: var(--terrain-layer);
   filter: grayscale(1) brightness(1.75);
-  opacity: .24;
-}
-.app-shell[data-screen="map"]::before {
-  opacity: .18;
-}
-.app-shell[data-screen="welcome"]::before {
   opacity: .12;
 }
 .app-shell::after {
@@ -88,6 +82,11 @@ button { cursor: pointer; touch-action: manipulation; }
     linear-gradient(180deg, #0d0d0c75, transparent 17% 83%, #0d0d0c66),
     linear-gradient(#ffffff06 1px, transparent 1px) center / 48px 48px,
     linear-gradient(90deg, #ffffff06 1px, transparent 1px) center / 48px 48px;
+}
+.app-shell[data-screen="welcome"]::before,
+.app-shell[data-screen="welcome"]::after {
+  /* The intro meets the solid shell behind the floating button and the home indicator. */
+  clip-path: inset(0 0 calc(var(--dock-space) + 16px + var(--safe-bottom)) 0);
 }
 
 header {
@@ -156,14 +155,14 @@ header {
   position: absolute;
   inset: auto 0 0;
   height: 25%;
-  background: linear-gradient(to bottom, transparent, #0d0d0c24 25%, #0d0d0c78 58%, #0d0d0cd9 85%, var(--background));
+  background: linear-gradient(to bottom, transparent, #0d0d0c13 20%, #0d0d0c42 38%, #0d0d0c80 55%, #0d0d0cbd 72%, #0d0d0cec 89%, var(--background));
   pointer-events: none;
 }
 .hero h1 { position: relative; z-index: 1; padding: clamp(8px, 2.5dvh, 24px) 10px 0; text-align: center; letter-spacing: .035em; text-shadow: 0 2px 18px #000; }
 .welcome-intro {
   display: grid; gap: 24px; margin-inline: -16px; padding: 9px 16px clamp(12px, 3dvh, 28px);
   text-align: center;
-  background: linear-gradient(to bottom, var(--background), #0d0d0ce6 48%, transparent);
+  background: var(--background);
 }
 .welcome-intro p { font-size: clamp(20px, 6.4vw, 28px); line-height: 1.14; }
 
@@ -668,8 +667,10 @@ html[data-motion="on"] [data-enter] .result #sector-rings > * {
   from { opacity: 0; transform: scale(.24); }
   to { transform: scale(1); }
 }
-.contour-sweep { display: none; }
 @media (prefers-reduced-motion: no-preference) {
+  html[data-motion="on"] .app-shell::before {
+    animation: terrain-pulse 9s ease-in-out infinite;
+  }
   html[data-motion="on"] .diamond-tracer {
     display: inline;
     stroke: currentColor; stroke-width: 1.8;
@@ -681,23 +682,13 @@ html[data-motion="on"] [data-enter] .result #sector-rings > * {
   html[data-motion="on"] .diamond-light .inner-tracer {
     animation-direction: reverse; animation-delay: -3.2s;
   }
-  html[data-motion="on"] .contour-sweep {
-    display: block; position: absolute; inset: 0; z-index: -1;
-    pointer-events: none; overflow: hidden;
-    -webkit-mask: var(--terrain-layer);
-    mask: var(--terrain-layer);
-  }
-  .contour-sweep::before, .contour-sweep::after {
-    content: ""; position: absolute; inset-block-start: 4%; width: 44%; height: 40%;
-    background: radial-gradient(ellipse at var(--outer-edge) 50%, #fff7, #fff4 32%, transparent 76%);
-    animation: contour-scan 4.8s ease-in-out infinite alternate;
-  }
-  .contour-sweep::before { left: 0; --outer-edge: 0%; }
-  .contour-sweep::after { right: 0; --outer-edge: 100%; animation-direction: alternate-reverse; }
 }
 @keyframes perimeter-sweep { to { stroke-dashoffset: -50; } }
 @keyframes inner-sweep { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
-@keyframes contour-scan { to { transform: translateY(132%); } }
+@keyframes terrain-pulse {
+  0%, 100% { opacity: .12; }
+  50% { opacity: .09; }
+}
 @media (prefers-reduced-motion: reduce) {
   .app-shell:is([data-screen="confirmed"], [data-screen="incorrect"], [data-screen="unlocked"],
       [data-screen="mission"], [data-screen="reward"]) * { animation: none !important; }
@@ -728,12 +719,12 @@ html[data-motion="on"] [data-enter] .result #sector-rings > * {
 /* Only screen navigation replays the entrance sequence. */
 html[data-motion="on"] [data-enter] {
   :is(.hero, .earth, .guide, .assembly-header, .map-top, .result-tag,
-      .welcome-intro, .briefing-card, .instructions-card, .exhibit-photo, .exhibit, .exhibit-guide, .map-art,
+      .welcome-intro p, .briefing-card, .instructions-card, .exhibit-photo, .exhibit, .exhibit-guide, .map-art,
       .parts > li, .result-center h1, .result-center p, .map-info,
       .result-footer, .primary-dock:not(:empty)) {
     animation: frame-in 350ms var(--motion-out) var(--enter-delay, 0ms) backwards;
   }
-  :is(.welcome-intro, .briefing-card, .instructions-card, .exhibit-guide, .map-art,
+  :is(.welcome-intro p, .briefing-card, .instructions-card, .exhibit-guide, .map-art,
       .parts > li, .result-center h1) { --enter-delay: 95ms; }
   .exhibit { --enter-delay: 50ms; }
   :is(.parts > li:nth-child(n+3), .result-center p, .map-info) { --enter-delay: 165ms; }

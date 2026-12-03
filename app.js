@@ -465,8 +465,6 @@ function render(animate = true) {
   codeScreenHeight = 0;
   dockSize.disconnect();
   app.innerHTML = `<div class="app-shell" data-screen="${screen}" ${animate ? 'data-enter' : ''}>
-    ${['confirmed', 'incorrect', 'unlocked', 'mission', 'reward'].includes(screen)
-      ? '<span class="contour-sweep" aria-hidden="true"></span>' : ''}
     <div class="screen-scroll">
       <header>
         <button class="brand-restart" type="button" data-action="restart" aria-label="Начать квест заново — Endfield × Музей космонавтики" title="Начать квест заново">${brand}</button>
