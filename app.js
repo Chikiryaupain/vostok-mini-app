@@ -4,12 +4,12 @@ const inTelegram = Boolean(telegram?.initData);
 const telegramUser = telegram?.initDataUnsafe?.user?.id;
 const storageKey = 'vostok-quest.v1' + (telegramUser ? '.' + telegramUser : '');
 const total = quest.sectors.length;
+const route = [...quest.sectors, quest.reserve];
 const fresh = () => ({ started: false, opened: 0, pending: false, rewarded: false });
 let progress = load();
 let screen = initialScreen();
 let selected = Math.min(progress.opened, total - 1);
 let code = '';
-let retryingCode = false;
 let codeScreenHeight = 0;
 
 function load() {
@@ -20,7 +20,8 @@ function load() {
       opened: saved.opened,
       started: saved.started === true || saved.opened > 0 || saved.pending === true,
       pending: saved.pending === true && saved.opened < total,
-      rewarded: saved.rewarded === true && saved.opened === total,
+      // The original eight-sector route already granted its prize.
+      rewarded: saved.rewarded === true && saved.opened >= 8,
     };
   } catch {
     return fresh();
@@ -39,10 +40,9 @@ function initialScreen() {
 }
 
 const number = value => String(value).padStart(2, '0');
-const sectorStatus = index => index < progress.opened ? 'opened' : index === progress.opened ? 'active' : 'locked';
+const sectorStatus = index => index < progress.opened ? 'opened' : index === progress.opened && index < total ? 'active' : 'locked';
 const go = (next, focus = true) => {
-  retryingCode = next === 'code' && screen === 'incorrect';
-  if (retryingCode) code = '';
+  if (next === 'code' && screen === 'incorrect') code = '';
   screen = next;
   render();
   window.scrollTo(0, 0);
@@ -60,7 +60,7 @@ function back() {
     case 'unlocked':
     case 'assembly':
     case 'mission': go('map'); break;
-    case 'reward': go('mission'); break;
+    case 'reward': go(progress.opened === total ? 'mission' : 'map'); break;
   }
 }
 
@@ -74,98 +74,128 @@ const brand = `<span class="brand" aria-hidden="true">
 </span>`;
 const earth = `<div class="earth" aria-hidden="true"></div>`;
 const avatar = '<img class="avatar" src="./assets/avatar.png" width="82" height="82" alt="">';
+const exhibitPhoto = id => `./assets/exhibits/${id}.png`;
 
 function mapArt() {
-  const { halls, links } = quest.map;
-  return `<svg class="floorplan" viewBox="0 0 445 698" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Секторы музея">
+  const { halls, stops, links } = quest.map;
+  const labels = { active: 'текущее задание', opened: 'пройдено', locked: 'закрыто' };
+  return `<svg class="floorplan" viewBox="0 0 445 698" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Игровая схема маршрута">
     <defs>
       <pattern id="fog" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#161614"/><path d="M0 0V5" stroke="#24241f" stroke-width="1"/></pattern>
     </defs>
     <g aria-hidden="true">${links.map((d, index) =>
       `<path class="hall-links${index < progress.opened ? ' traversed' : ''}" d="${d}"/>`).join('')}</g>
+    <g aria-hidden="true">${Object.entries(halls).map(([hall, points]) => {
+      const indices = quest.sectors.map((sector, i) => stops[sector.id].hall === hall ? i : -1).filter(i => i >= 0);
+      const current = indices.find(i => sectorStatus(i) === 'active') ?? indices.find(i => sectorStatus(i) === 'locked') ?? indices.at(-1);
+      if (current === undefined) return `<polygon class="hall background-hall" points="${points}"/>`;
+      return `<polygon class="hall ${sectorStatus(current)}" points="${points}" data-action="select:${current}"/>`;
+    }).join('')}</g>
     <g>
-      ${quest.sectors.map(({ id, hall }, index) => {
-        const [points, x, y] = halls[id];
+      ${route.map(({ id, name }, index) => {
+        const reserve = index === total;
         const status = sectorStatus(index);
-        const labels = { active: 'текущий сектор', opened: 'открыт', locked: 'в тумане' };
-        return `<g class="room ${status} ${index === selected ? 'selected' : ''}" role="button"
+        const showLock = status === 'locked' && !reserve;
+        const tagWidth = showLock ? 46 : 36;
+        const { x, y } = reserve ? { x: 350, y: 606 } : stops[id];
+        return `<g class="room ${status}${reserve ? ' reserve' : ''} ${index === selected ? 'selected' : ''}"
+          transform="translate(${x} ${y})" role="button"
           tabindex="0" aria-pressed="${index === selected}" data-action="select:${index}"
-          aria-label="Сектор ${id}, ${hall}, ${labels[status]}">
-          <polygon points="${points}"/>
-          <g transform="translate(${x},${y})" aria-hidden="true">
-            <text class="room-number" text-anchor="middle" y="${status === 'locked' ? -5 : 7}">${id}</text>
-            ${status === 'locked' ? '<path class="lock" transform="translate(0 11)" d="M-5 -2h10v9h-10z M-3 -2v-3a3 3 0 0 1 6 0v3"/>' : ''}
-          </g>
+          aria-label="${reserve ? 'Резерв' : 'Задание'} ${id}, ${name}, ${labels[status]}">
+          <rect class="stop-hit" x="-42" y="-42" width="84" height="84"/>
+          ${reserve ? '<rect class="reserve-frame" x="-46" y="-26" width="92" height="52"/>' :
+            `<rect class="stop-tag" x="${-tagWidth / 2}" y="-14" width="${tagWidth}" height="28"/>`}
+          <text class="room-number" text-anchor="middle" x="${showLock ? -8 : 0}" y="${reserve ? -3 : 7}">${id}</text>
+          ${reserve ? '<text class="reserve-text" text-anchor="middle" y="17">РЕЗЕРВ</text>'
+            : showLock ? '<path class="lock" transform="translate(15 0)" d="M-4 -1h8v6h-8z M-2.5 -1v-2.5a2.5 2.5 0 0 1 5 0v2.5"/>' : ''}
         </g>`;
       }).join('')}
       <g aria-hidden="true">
         <rect class="control-tag" x="278" y="100" width="32" height="83" stroke-dasharray="4 3"/>
         <text class="control-text" text-anchor="middle" transform="translate(294 142) rotate(-90)" y="4">ЦУП</text>
-        <rect class="control-tag" x="312" y="23" width="84" height="24"/>
-        <text class="control-text" text-anchor="middle" x="354" y="40">ФИНИШ</text>
       </g>
       ${progress.opened === 0 ? `<g aria-hidden="true">
         <path class="entrance-route" d="M75 652V670H39"/>
         <circle class="entrance-dot" cx="39" cy="670" r="5"/>
-        <text class="entrance-text" x="52" y="684">ВХОД · ТЫ ЗДЕСЬ</text>
+        <text class="entrance-text" x="52" y="684">ВХОД</text>
       </g>` : ''}
     </g>
   </svg>`;
 }
 
 function mapScreen() {
-  const current = quest.sectors[selected];
-  const status = sectorStatus(selected);
-  const allOpen = progress.opened === total;
-  const action = allOpen ? 'mission' : status === 'active' ? 'enter-code' : 'active-sector';
-  const label = allOpen ? 'Перейти в ЦУП' : status === 'active' ? 'Ввести код' : 'К текущему сектору';
-  const detail = allOpen ? 'Маршрут завершён. Финал в ЦУП.'
-    : status === 'opened' ? 'Открытый сектор' : status === 'locked' ? 'Закрытый сектор' : 'Текущий сектор';
   return `<section class="screen map-screen">
     <div class="map-top">
       <div>
-        ${title('Карта музея', 'mono map-title')}
-        <div class="counter" role="img" aria-label="Открыто ${progress.opened} из ${total} секторов">
+        ${title('Карта квеста', 'mono map-title')}
+        <div class="counter" role="img" aria-label="Задание ${Math.min(progress.opened + 1, total)} из ${route.length}. Пройдено ${progress.opened}, одно задание в резерве.">
           <img src="./assets/sector-mark.png" alt="">
-          <span>${number(Math.min(progress.opened + 1, total))}<span class="counter-total">/${number(total)}</span></span>
-          <span class="sector-sequence" aria-hidden="true">${quest.sectors.map((_, index) => `<i class="${sectorStatus(index)}"></i>`).join('')}</span>
+          <span>${number(Math.min(progress.opened + 1, total))}<span class="counter-total">/${number(route.length)}</span></span>
+          <span class="sector-sequence" aria-hidden="true">${route.map((_, index) => `<i class="${sectorStatus(index)}"></i>`).join('')}</span>
         </div>
       </div>
       ${button('Сборка <span aria-hidden="true">↗</span>', 'assembly', 'ghost compact')}
     </div>
     <div class="map-art">${mapArt()}<span class="map-corners" aria-hidden="true"></span></div>
-    <div class="map-info">
-      <div class="map-caption"><div class="eyebrow mono">${detail}${allOpen ? '' : ` <strong>${current.id}</strong>`}</div><img src="./assets/sector-signal.svg" alt=""></div>
-      <h2>${allOpen ? 'Центр управления полётами' : current.hall.replace(' — ', ' —<br>')}</h2>
+    <div class="map-info" aria-live="polite" aria-atomic="true">
+      <div class="map-caption eyebrow mono"><span></span> <strong></strong></div>
+      <h2></h2>
+      <p class="map-location"></p>
     </div>
-    <div class="actions">${button(label, action)}</div>
+    <div class="actions">${button('К заданию', 'enter-code')}</div>
   </section>`;
 }
 
+function updateMapSelection(index, focus = false) {
+  selected = index;
+  const stop = route[index];
+  const status = sectorStatus(index);
+  const reserve = index === total;
+  const detail = reserve ? 'Резерв' : { opened: 'Пройдено', locked: 'Закрыто', active: 'Текущее задание' }[status];
+  const location = reserve ? 'Для завершения маршрута достаточно девяти заданий.' : quest.map.stops[stop.id].location;
+  const info = app.querySelector('.map-info');
+  info.querySelector('.map-caption span').textContent = bindShortWords(detail);
+  info.querySelector('.map-caption strong').textContent = stop.id;
+  info.querySelector('h2').textContent = bindShortWords(stop.name);
+  info.querySelector('.map-location').textContent = bindShortWords(location);
+
+  const complete = progress.opened === total;
+  const primary = app.querySelector('.primary-dock .primary');
+  primary.dataset.action = complete ? 'mission' : status === 'active' ? 'enter-code' : 'active-sector';
+  primary.textContent = bindShortWords(complete ? 'Перейти в ЦУП' : status === 'active' ? 'К заданию' : 'К текущему заданию');
+  for (const room of app.querySelectorAll('.floorplan .room')) {
+    const active = room.dataset.action === 'select:' + index;
+    room.classList.toggle('selected', active);
+    room.setAttribute('aria-pressed', String(active));
+    if (active && focus) room.focus({ preventScroll: true });
+  }
+}
+
 function codeScreen() {
-  const sector = quest.sectors[progress.opened];
+  const exhibit = quest.sectors[progress.opened];
   return `<section class="screen code-screen">
-    <div class="card guide">
-      <div class="eyebrow mono">Проводник</div>
-      <h2 class="display">Ивонна</h2>
-      <p>${retryingCode ? 'Посмотри на табличку ещё раз. Все четыре цифры стоят в том же порядке? Попытки не ограничены.' : sector.guide}</p>
-      ${avatar}
+    <div class="card exhibit-photo">
+      <img src="${exhibitPhoto(exhibit.id)}" width="960" height="1280"
+        alt="${exhibit.name} в экспозиции музея" style="object-position: center ${exhibit.focus}">
     </div>
-    <form id="code-form" class="code-form">
-      <div class="card assignment">
-        <div class="eyebrow mono">Регистратор данных</div>
-        ${title('Сектор <strong class="sector-id">' + sector.id.padStart(3, '0') + '</strong>')}
-        <p>${sector.clue}</p>
+    <article class="card exhibit">
+      <div class="eyebrow mono exhibit-stage">Этап ${exhibit.id}</div>
+      ${title(exhibit.name)}
+      <p>${exhibit.description}</p>
+    </article>
+    <div class="card exhibit-guide">
+      ${avatar}
+      <div><div class="eyebrow mono">Проводник</div><h2 class="display">Ивонна</h2></div>
+      <p id="exhibit-question">${exhibit.question}</p>
+    </div>
+    <form id="code-form" class="card code-entry">
+      <div class="code-field">
+        <div class="code-slots" aria-hidden="true">${Array.from({ length: 4 }, (_, index) => `<span style="--order:${index}"><b>0</b></span>`).join('')}</div>
+        <input id="code" name="code" type="text" inputmode="numeric" maxlength="4"
+          pattern="[0-9]{4}" aria-label="${exhibit.format}, четыре цифры" aria-describedby="exhibit-question"
+          autocomplete="off" enterkeyhint="done" required>
       </div>
-      <div class="card code-entry">
-        <label class="visually-hidden" for="code">Код с таблички</label>
-        <div class="code-field">
-          <div class="code-slots" aria-hidden="true">${Array.from({ length: 4 }, (_, index) => `<span style="--order:${index}"><b>0</b></span>`).join('')}</div>
-          <input id="code" name="code" type="text" inputmode="numeric" maxlength="4"
-            pattern="[0-9]{4}" autocomplete="off" enterkeyhint="done" required>
-        </div>
-        <button class="button primary" name="confirm-code" type="submit" disabled>Подтвердить</button>
-      </div>
+      <button class="button primary" name="confirm-code" type="submit" disabled>Проверить ответ</button>
     </form>
   </section>`;
 }
@@ -174,14 +204,14 @@ function statusScreen(kind) {
   const sector = quest.sectors[progress.opened - 1];
   const messages = {
     confirmed: { title: 'Данные успешно подтверждены', credit: 'Доступ разрешён',
-      body: 'Код с таблички подошёл.<br>Открой сектор, чтобы получить<br>ещё одну деталь «Востока».', button: 'Открыть сектор', action: 'unlock' },
+      body: 'Ты верно ответил на вопрос.<br>Открой сектор, чтобы получить<br>ещё одну деталь «Востока».', button: 'Открыть сектор', action: 'unlock' },
     incorrect: { title: 'Этот код<br>не подошёл', credit: 'Можно повторить',
-      body: 'Сверь цифры на табличке<br>рядом с нужным экспонатом<br>и введи код ещё раз.', button: 'Попробовать ещё раз', action: 'retry' },
+      body: 'Прочитай вопрос Ивонны,<br>сверь ответ у экспоната<br>и введи четыре цифры ещё раз.', button: 'Попробовать ещё раз', action: 'retry' },
     unlocked: { tag: 'Новая область', title: 'Сектор открыт', credit: '<b>+1</b> сектор',
       body: `Ты получил деталь ракеты:<br>«${sector?.part}».<br>Следующий сектор — на карте.`,
       button: 'Продолжить', action: progress.opened === total ? 'mission' : 'next-sector' },
     mission: { tag: 'Оператор, отличная работа!', title: 'Миссия успешно выполнена!', credit: '<b>100%</b> прогресс',
-      body: 'Ты собрал все восемь деталей<br>ракеты «Восток». Забери награду<br>в Центре управления полётами.',
+      body: 'Все детали «Востока» в сборе.<br>Забери свою награду<br>в Центре управления полётами.',
       button: 'Получить награду', action: 'claim' },
   };
   const result = messages[kind];
@@ -245,7 +275,7 @@ const views = {
   welcome: () => `<section class="screen welcome">
     <div class="hero">${title('<span class="operation-label">Операция</span> «Восток»', 'display')}</div>
     <div class="welcome-intro">
-      <p>Пройди залы музея, найди коды у экспонатов и собери ракету к старту.</p>
+      <p>Пройди залы музея, ответь на вопросы Ивонны и собери ракету к старту.</p>
       ${button(progress.rewarded ? 'К награде' : progress.started ? 'Продолжить квест' : 'Отправиться в путь', 'start')}
     </div>
   </section>`,
@@ -269,10 +299,10 @@ const views = {
       <h2 class="eyebrow mono">Цели операции <img src="./assets/stripes.svg" alt=""></h2>
       <ol>
         <li><span>Найди открытый сектор на карте и нажми на область</span></li>
-        <li>Отыщи метку «Датаграма» у экспоната — код на табличке</li>
-        <li>Введи код: сектор откроется, а ты получишь деталь ракеты</li>
+        <li>Найди экспонат по фотографии и прочитай вопрос Ивонны</li>
+        <li>Введи ответ из четырёх цифр, чтобы открыть сектор и получить деталь ракеты</li>
       </ol>
-      <p>Собери все 8 деталей ракеты и приходи в ЦУП — там старт квеста и выдача призов</p>
+      <p>Ответь на все девять вопросов, собери ракету и приходи за призом в ЦУП.</p>
     </div>
     <div class="actions">${button('Принять задание', 'begin')}</div>
   </section>`,
@@ -357,6 +387,12 @@ function render(animate = true) {
   </div>`;
   const primary = app.querySelector('.screen .button.primary');
   app.querySelector('.primary-dock')?.append(primary);
+  if (screen === 'map') updateMapSelection(selected);
+  if (screen === 'map' && animate && progress.opened < total && !progress.pending && !navigator.connection?.saveData) {
+    const photo = new Image();
+    photo.fetchPriority = 'low';
+    photo.src = exhibitPhoto(quest.sectors[progress.opened].id);
+  }
   const actions = app.querySelector('.screen .actions');
   if (actions && !actions.childElementCount) actions.remove();
   const words = document.createTreeWalker(app, NodeFilter.SHOW_TEXT);
@@ -396,7 +432,9 @@ function syncCode() {
 }
 
 function haptic(type) {
-  if (inTelegram && telegram.isVersionAtLeast?.('6.1')) telegram.HapticFeedback.notificationOccurred(type);
+  try {
+    if (telegram?.isVersionAtLeast?.('6.1')) telegram.HapticFeedback?.notificationOccurred?.(type);
+  } catch { /* Сбой тактильного отклика не должен прерывать квест. */ }
 }
 
 function restart() {
@@ -409,9 +447,7 @@ function restart() {
 
 function handleAction(action) {
   if (action.startsWith('select:')) {
-    selected = Number(action.split(':')[1]);
-    render(false);
-    app.querySelector(`[data-action="${action}"]`)?.focus({ preventScroll: true });
+    updateMapSelection(Number(action.split(':')[1]), true);
     return;
   }
   switch (action) {
@@ -438,18 +474,22 @@ function handleAction(action) {
       selected = progress.opened - 1;
       save();
       haptic('success');
+      code = '';
       go(progress.opened === total ? 'mission' : 'unlocked');
       break;
     case 'next-sector':
-    case 'active-sector':
       selected = Math.min(progress.opened, total - 1);
       go('map');
+      break;
+    case 'active-sector':
+      updateMapSelection(progress.opened, true);
       break;
     case 'mission':
       if (progress.opened === total) go('mission');
       break;
     case 'claim':
       if (progress.opened !== total) break;
+      if (!progress.rewarded) haptic('success');
       progress.rewarded = true;
       save();
       go('reward');
@@ -510,6 +550,7 @@ app.addEventListener('submit', async event => {
   const form = event.target;
   if (form.elements.code.readOnly) return;
   const valid = code === quest.sectors[progress.opened].code;
+  haptic(valid ? 'success' : 'error');
   const keyboardClosed = dismissCodeKeyboard(form);
   form.elements.code.readOnly = true;
   form.elements.namedItem('confirm-code').disabled = true;
@@ -517,7 +558,6 @@ app.addEventListener('submit', async event => {
     progress.pending = true;
     save();
   } else {
-    haptic('error');
     form.classList.add('rejecting');
     await new Promise(resolve => setTimeout(resolve, 420));
   }
