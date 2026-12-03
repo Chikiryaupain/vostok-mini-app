@@ -11,6 +11,7 @@ let screen = initialScreen();
 let selected = Math.min(progress.opened, total - 1);
 let code = '';
 let codeScreenHeight = 0;
+let questionScrollTop = 0;
 
 function load() {
   try {
@@ -54,7 +55,9 @@ function back() {
     case 'briefing': go('welcome'); break;
     case 'instructions': go('briefing'); break;
     case 'map': go(progress.opened ? 'welcome' : 'instructions'); break;
-    case 'code': go('map'); break;
+    case 'code':
+      if (!closeAnswer()) go('map');
+      break;
     case 'incorrect': go('code'); break;
     case 'confirmed': go('map'); break;
     case 'unlocked':
@@ -178,26 +181,35 @@ function codeScreen() {
       <img src="${exhibitPhoto(exhibit.id)}" width="960" height="1280"
         alt="${exhibit.name} в экспозиции музея" style="object-position: center ${exhibit.focus}">
     </div>
-    <article class="card exhibit">
-      <div class="eyebrow mono exhibit-stage">Этап ${exhibit.id}</div>
+    <article class="card briefing-card exhibit">
+      <div class="eyebrow mono mission-label exhibit-stage">Этап ${exhibit.id}</div>
       ${title(exhibit.name)}
       <p>${exhibit.description}</p>
     </article>
-    <div class="card exhibit-guide">
-      ${avatar}
-      <div><div class="eyebrow mono">Проводник</div><h2 class="display">Ивонна</h2></div>
+    <div class="card guide exhibit-guide">
+      <div class="eyebrow mono">Проводник</div>
+      <h2 class="display">Ивонна</h2>
       <p id="exhibit-question">${exhibit.question}</p>
+      ${avatar}
     </div>
-    <form id="code-form" class="card code-entry">
+    <div class="actions">
+      <button class="button primary" type="button" data-action="open-answer"
+        aria-controls="code-form" aria-expanded="false">Проверить ответ</button>
+    </div>
+  </section>`;
+}
+
+function answerForm() {
+  const exhibit = quest.sectors[progress.opened];
+  return `<form id="code-form" class="card code-entry" aria-label="Ввод ответа" hidden novalidate>
       <div class="code-field">
         <div class="code-slots" aria-hidden="true">${Array.from({ length: 4 }, (_, index) => `<span style="--order:${index}"><b>0</b></span>`).join('')}</div>
         <input id="code" name="code" type="text" inputmode="numeric" maxlength="4"
           pattern="[0-9]{4}" aria-label="${exhibit.format}, четыре цифры" aria-describedby="exhibit-question"
           autocomplete="off" enterkeyhint="done" required>
       </div>
-      <button class="button primary" name="confirm-code" type="submit" disabled>Проверить ответ</button>
-    </form>
-  </section>`;
+      <button class="answer-close" type="button" data-action="close-answer" aria-label="Закрыть ввод ответа">×</button>
+    </form>`;
 }
 
 function statusScreen(kind) {
@@ -255,9 +267,10 @@ function assemblyScreen() {
         <span class="part-total"><strong>${number(progress.opened)}</strong> / ${number(total)}</span>
       </div>
       ${title('Сборка ракеты')}
-    <div role="progressbar" aria-label="Сборка ракеты" aria-valuenow="${progress.opened}" aria-valuemin="0" aria-valuemax="${total}" class="assembly-meter">
-      ${quest.sectors.map((_, index) => `<span class="${index < progress.opened ? 'collected' : ''}"></span>`).join('')}
-    </div>
+      <div role="progressbar" aria-label="Сборка ракеты" aria-valuenow="${progress.opened}" aria-valuemin="0" aria-valuemax="${total}" class="assembly-meter">
+        ${quest.sectors.map((_, index) => `<span class="${index < progress.opened ? 'collected' : ''}"></span>`).join('')}
+        <span class="reserve" aria-hidden="true"></span>
+      </div>
     </div>
     <ol class="parts">
       ${quest.sectors.map(({ id, part }, index) => {
@@ -266,6 +279,11 @@ function assemblyScreen() {
           <strong>${found ? part : 'Под замком'}</strong>
           <span class="part-caption">${found ? '<span class="part-check" aria-hidden="true">✓</span> Получена' : 'Открой сектор ' + id}</span></li>`;
       }).join('')}
+      <li class="card reserve">
+        <small class="eyebrow mono">Сектор ${quest.reserve.id}</small>
+        <strong>Неизвестная деталь</strong>
+        <span class="part-caption">Резерв</span>
+      </li>
     </ol>
     <div class="actions">${button('Вернуться к карте', 'map')}</div>
   </section>`;
@@ -342,36 +360,44 @@ function measureDock(dock) {
   dock.parentElement.style.setProperty('--dock-space', dock.offsetHeight + 'px');
 }
 
-function revealCodeRow() {
-  const input = document.activeElement;
-  if (input?.id !== 'code') return;
-  const scroll = input.closest('.screen-scroll');
-  const card = input.closest('.code-entry').getBoundingClientRect();
-  const viewport = window.visualViewport;
-  const bounds = scroll.getBoundingClientRect();
-  const top = Math.max(bounds.top, viewport?.offsetTop ?? 0);
-  const bottom = Math.min(bounds.bottom, viewport ? viewport.offsetTop + viewport.height : innerHeight);
-  if (card.bottom > bottom) scroll.scrollTop += Math.ceil(card.bottom - bottom);
-  else if (card.top < top && card.height <= bottom - top) scroll.scrollTop -= Math.ceil(top - card.top);
-}
-
-const codeViewport = new ResizeObserver(revealCodeRow);
-app.addEventListener('focusin', event => {
-  if (event.target.id !== 'code') return;
-  codeViewport.observe(event.target.closest('.screen-scroll'));
-  window.visualViewport?.addEventListener('scroll', revealCodeRow);
+// Keep the question above the answer panel as the keyboard changes the available height.
+const codeViewport = new ResizeObserver(([{ target: scroll }]) => {
+  if (document.activeElement?.id === 'code' && scroll.isConnected) scroll.scrollTop = scroll.scrollHeight;
 });
 
-function stopTrackingCodeRow() {
+function openAnswer() {
+  const form = app.querySelector('#code-form');
+  if (!form?.hidden) return;
+  const shell = form.closest('.app-shell');
+  const scroll = shell.querySelector('.screen-scroll');
+  const opener = shell.querySelector('[data-action="open-answer"]');
+  questionScrollTop = scroll.scrollTop;
+  codeScreenHeight = shell.clientHeight;
+  opener.setAttribute('aria-expanded', 'true');
+  opener.hidden = true;
+  form.hidden = false;
+  form.elements.code.focus({ preventScroll: true });
+  scroll.scrollTop = scroll.scrollHeight;
+  codeViewport.observe(scroll);
+}
+
+function closeAnswer() {
+  const form = app.querySelector('#code-form');
+  if (!form || form.hidden) return false;
+  if (form.elements.code.readOnly) return true;
   codeViewport.disconnect();
-  window.visualViewport?.removeEventListener('scroll', revealCodeRow);
+  form.elements.code.blur();
+  form.hidden = true;
+  const opener = app.querySelector('[data-action="open-answer"]');
+  opener.setAttribute('aria-expanded', 'false');
+  opener.hidden = false;
+  opener.focus({ preventScroll: true });
+  app.querySelector('.screen-scroll').scrollTop = questionScrollTop;
+  return true;
 }
-app.addEventListener('focusout', event => {
-  if (event.target.id === 'code') stopTrackingCodeRow();
-});
 
 function render(animate = true) {
-  stopTrackingCodeRow();
+  codeViewport.disconnect();
   dockSize.disconnect();
   app.innerHTML = `<div class="app-shell" data-screen="${screen}" ${animate ? 'data-enter' : ''}>
     <div class="screen-scroll">
@@ -381,12 +407,12 @@ function render(animate = true) {
       </header>
       ${views[screen]()}
     </div>
-    ${screen === 'code' ? '' : `<footer class="floating-controls">
-      <div class="primary-dock"></div>
-    </footer>`}
+    <footer class="floating-controls">
+      <div class="primary-dock">${screen === 'code' ? answerForm() : ''}</div>
+    </footer>
   </div>`;
   const primary = app.querySelector('.screen .button.primary');
-  app.querySelector('.primary-dock')?.append(primary);
+  app.querySelector('.primary-dock').prepend(primary);
   if (screen === 'map') updateMapSelection(selected);
   if (screen === 'map' && animate && progress.opened < total && !progress.pending && !navigator.connection?.saveData) {
     const photo = new Image();
@@ -406,13 +432,9 @@ function render(animate = true) {
     else telegram.BackButton.show();
   }
   const dock = app.querySelector('.floating-controls');
-  if (dock) {
-    measureDock(dock);
-    dockSize.observe(dock);
-  } else {
-    codeScreenHeight = app.querySelector('.app-shell').clientHeight;
-    syncCode();
-  }
+  measureDock(dock);
+  dockSize.observe(dock);
+  if (screen === 'code') syncCode();
 }
 
 function syncCode() {
@@ -428,12 +450,14 @@ function syncCode() {
     digit.textContent = value || '0';
     digit.animate([{ opacity: 0, transform: 'translateY(45%)' }, { opacity: 1, transform: 'none' }], { duration: 150, easing: 'ease-out' });
   });
-  field.form.elements.namedItem('confirm-code').disabled = code.length !== 4 || field.readOnly;
 }
 
 function haptic(type) {
   try {
-    if (telegram?.isVersionAtLeast?.('6.1')) telegram.HapticFeedback?.notificationOccurred?.(type);
+    if (!telegram?.isVersionAtLeast?.('6.1')) return;
+    const feedback = telegram.HapticFeedback;
+    if (type === 'light') feedback?.impactOccurred?.('light');
+    else feedback?.notificationOccurred?.(type);
   } catch { /* Сбой тактильного отклика не должен прерывать квест. */ }
 }
 
@@ -459,13 +483,17 @@ function handleAction(action) {
       break;
     case 'enter-code':
       if (progress.opened === total) break;
+      haptic('light');
       if (progress.pending) { go('confirmed'); break; }
       code = '';
       go('code');
       break;
+    case 'open-answer': openAnswer(); break;
+    case 'close-answer': closeAnswer(); break;
     case 'retry':
       code = '';
-      go('code');
+      go('code', false);
+      openAnswer();
       break;
     case 'unlock':
       if (!progress.pending || progress.opened === total) break;
@@ -513,6 +541,10 @@ app.addEventListener('click', event => {
 });
 
 app.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && closeAnswer()) {
+    event.preventDefault();
+    return;
+  }
   if (event.key !== 'Enter' && event.key !== ' ') return;
   const room = event.target.closest('.room');
   if (!room) return;
@@ -521,9 +553,11 @@ app.addEventListener('keydown', event => {
 });
 
 app.addEventListener('input', event => {
-  if (event.target.id !== 'code') return;
-  code = event.target.value.replace(/[^0-9]/g, '').slice(0, 4);
+  const field = event.target;
+  if (field.id !== 'code' || field.readOnly || field.form.hidden) return;
+  code = field.value.replace(/[^0-9]/g, '').slice(0, 4);
   syncCode();
+  if (code.length === 4) checkAnswer(field.form);
 });
 
 function dismissCodeKeyboard(form) {
@@ -543,17 +577,20 @@ function dismissCodeKeyboard(form) {
   });
 }
 
-app.addEventListener('submit', async event => {
+app.addEventListener('submit', event => {
   if (event.target.id !== 'code-form') return;
   event.preventDefault();
-  if (screen !== 'code' || progress.opened >= total || code.length !== 4) return;
-  const form = event.target;
-  if (form.elements.code.readOnly) return;
+  checkAnswer(event.target);
+});
+
+async function checkAnswer(form) {
+  if (screen !== 'code' || progress.opened >= total || code.length !== 4 || form.hidden || form.elements.code.readOnly) return;
+  form.elements.code.readOnly = true;
+  form.querySelector('.answer-close').disabled = true;
+  codeViewport.disconnect();
   const valid = code === quest.sectors[progress.opened].code;
   haptic(valid ? 'success' : 'error');
   const keyboardClosed = dismissCodeKeyboard(form);
-  form.elements.code.readOnly = true;
-  form.elements.namedItem('confirm-code').disabled = true;
   if (valid) {
     progress.pending = true;
     save();
@@ -563,7 +600,7 @@ app.addEventListener('submit', async event => {
   }
   await keyboardClosed;
   if (form.isConnected) go(valid ? 'confirmed' : 'incorrect');
-});
+}
 
 // iOS can resize the visible viewport without resizing the layout viewport.
 function syncViewport() {

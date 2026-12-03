@@ -169,7 +169,6 @@ header {
 .briefing, .instructions, .code-screen { gap: 8px; }
 .briefing-card { display: grid; align-content: start; gap: 9px; }
 .reward-name { color: #f2d784; }
-.briefing-card p { margin-top: clamp(16px, 4dvh, 38px); font-size: 16px; line-height: 1.35; }
 
 .guide { position: relative; display: grid; gap: 10px; min-height: 174px; overflow: hidden; }
 .guide .display { align-self: end; font-size: 44px; min-height: 48px; }
@@ -306,7 +305,10 @@ html[data-motion="on"] .rejecting .code-slots b { animation: clear-digit 170ms e
 @keyframes clear-digit { to { opacity: 0; transform: translateY(-35%); } }
 .code-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .code-slots span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; background: #262626; color: #f8f8f8; font: 500 26px/1 var(--body); }
-.code-field input { position: absolute; inset: 0; min-width: 0; width: 100%; border: 0; opacity: 0; cursor: text; }
+.code-field input {
+  position: absolute; inset: 0; min-width: 0; width: 100%; height: 100%;
+  border: 0; opacity: 0; font-size: 16px; cursor: text;
+}
 
 .result {
   --signal: #ffe500;
@@ -346,9 +348,10 @@ html[data-motion="on"] .rejecting .code-slots b { animation: clear-digit 170ms e
   padding-bottom: 8px;
 }
 
-.assembly-meter { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.assembly-meter { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 4px; }
 .assembly-meter span { height: 6px; border-radius: 2px; background: #43473e; }
 .assembly-meter span.collected { background: var(--yellow); }
+.assembly-meter .reserve { background: transparent; border: 1px dashed #888; }
 .assembly-header {
   display: grid; gap: 12px; grid-template-rows: 1fr auto auto; min-height: 190px;
   background: 
@@ -364,7 +367,8 @@ html[data-motion="on"] .rejecting .code-slots b { animation: clear-digit 170ms e
 .parts strong { font-size: 18px; font-weight: 600; line-height: 1.12; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .parts .collected { border-color: #494638; }
 .parts .collected .part-caption { color: var(--yellow); }
-.parts .locked strong { color: var(--muted); font-size: 16px; font-weight: 500; }
+.parts :is(.locked, .reserve) strong { color: var(--muted); font-size: 16px; font-weight: 500; }
+.parts .reserve { border: 1px dashed #575a50; }
 .parts .locked::before, .parts .locked::after { content: ""; position: absolute; right: 14px; top: 19px; width: 10px; height: 8px; border-radius: 2px; background: #888; }
 .parts .locked::before { top: 14px; right: 16px; width: 6px; background: none; border: 1px solid #888; border-radius: 4px; }
 .part-caption { display: flex; align-items: center; gap: 5px; margin-top: 5px; font: 12px/1.3 var(--body); color: #a5a5a1; }
@@ -376,7 +380,7 @@ html[data-motion="on"] .rejecting .code-slots b { animation: clear-digit 170ms e
 :is(.briefing,.instructions,.code-screen) .primary { font-size: 16px; line-height: 20px; }
 :is(.instructions,.code-screen) .guide .display { font-size: 48px; line-height: 50px; }
 :is(.instructions,.code-screen) .guide p { margin-top: 12px; font-size: 17px; line-height: 1.25; letter-spacing: -.02em; color: #aaa; }
-.instructions .guide p { margin-top: 20px; }
+:is(.instructions, .code-screen) .guide p { margin-top: 20px; }
 .instructions-card li { font-size: 16px; line-height: 1.2; letter-spacing: -.02em; }
 .instructions-card p { font-size: 14px; line-height: 1.2; letter-spacing: -.02em; }
 @media (max-width: 340px) {
@@ -475,7 +479,7 @@ html[data-motion="on"] [data-enter] .sector-credit {
 }
 .briefing { flex: 0 0 auto; }
 .briefing .actions { margin-top: 0; padding-top: 0; }
-.briefing .briefing-card p { max-width: 34ch; margin-top: 20px; text-wrap: wrap; }
+.briefing-card p { text-wrap: wrap; }
 .briefing .briefing-card p + p { margin-top: 0; }
 .briefing h1 { font-size: clamp(22px, 7.6vw, 30px); }
 .briefing .primary { font-size: 18px; }
@@ -503,13 +507,13 @@ html[data-motion="on"] [data-enter] .sector-credit {
   pointer-events: none;
 }
 .floating-controls button { pointer-events: auto; }
-.app-shell:is([data-screen="confirmed"], [data-screen="incorrect"]) {
+.app-shell:is([data-screen="code"], [data-screen="confirmed"], [data-screen="incorrect"]) {
   grid-template-rows: minmax(0, 1fr) auto;
 }
-.app-shell:is([data-screen="confirmed"], [data-screen="incorrect"]) .floating-controls {
+.app-shell:is([data-screen="code"], [data-screen="confirmed"], [data-screen="incorrect"]) .floating-controls {
   grid-area: 2 / 1;
 }
-.app-shell:is([data-screen="confirmed"], [data-screen="incorrect"]) .screen-scroll::after {
+.app-shell:is([data-screen="code"], [data-screen="confirmed"], [data-screen="incorrect"]) .screen-scroll::after {
   content: none;
 }
 .screen-scroll > .screen { flex: 1 0 auto; }
@@ -528,8 +532,8 @@ html[data-motion="on"] [data-enter] .sector-credit {
   grid-template-rows: var(--map-toolbar) var(--map-height) auto;
 }
 .briefing-card h1 { font-size: 26.8125px; }
-.briefing .briefing-card p { font-size: 16.5px; max-width: none; }
-.briefing .briefing-card .mission-label {
+.briefing-card p { font-size: 16.5px; margin-top: 16px; color: #b8b8b4; }
+.briefing-card .eyebrow.mission-label {
   display: flex; align-items: center; gap: 8px;
   font: 600 12px/1.35 var(--mono); letter-spacing: .08em; color: var(--yellow);
 }
@@ -541,8 +545,7 @@ html[data-motion="on"] [data-enter] .sector-credit {
   content: ""; width: 48px; height: 7px; margin-inline-start: auto;
   background: url("./assets/sector-signal.svg") center / contain no-repeat; opacity: .6;
 }
-[data-screen="briefing"] .briefing-card h1 { font-size: clamp(26px, 7.7vw, 32px); line-height: 1.04; }
-[data-screen="briefing"] .briefing-card p { margin-top: 16px; color: #b8b8b4; }
+:is(.briefing, .code-screen) .briefing-card h1 { font-size: clamp(26px, 7.7vw, 32px); line-height: 1.04; }
 .instructions .instructions-card h2.eyebrow { color: var(--yellow); font: 600 12px/1.35 var(--mono); letter-spacing: .08em; }
 .result-tag { font: 600 12px/1.35 var(--mono); color: var(--mark-color, var(--signal)); }
 .result:is(.confirmed, .incorrect) .sector-credit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -593,10 +596,10 @@ html[data-motion="on"] [data-enter] .sector-credit {
 }
 @container (max-height: 730px) {
   .app-shell header { min-height: 52px; }
-  :is(.instructions, .code-screen) .card { padding: 16px; }
-  :is(.instructions, .code-screen) .guide { gap: 7px; }
-  :is(.instructions, .code-screen) .guide .display { min-height: 48px; }
-  :is(.instructions, .code-screen) .guide p { margin-top: 8px; padding-top: 10px; font-size: 15px; }
+  .instructions .card { padding: 16px; }
+  .instructions .guide { gap: 7px; }
+  .instructions .guide .display { min-height: 48px; }
+  .instructions .guide p { margin-top: 8px; padding-top: 10px; font-size: 15px; }
   .guide .avatar { width: 68px; height: 68px; top: 14px; right: 16px; }
   .instructions-card { gap: 10px; }
   .instructions-card ol { margin-top: 16px; gap: 9px; }
@@ -636,58 +639,45 @@ html[data-motion="on"] [data-enter] .result #sector-rings > * {
   from { opacity: 0; transform: scale(.24); }
   to { transform: scale(1); }
 }
-.screen-scroll > .code-screen { flex: 1 0 0; min-height: min-content; }
+[data-screen="code"] .screen-scroll { scroll-padding-bottom: 0; }
+.screen-scroll > .code-screen { flex: none; }
 .code-screen > .exhibit-photo {
-  position: relative; flex: none; height: clamp(120px, 22cqh, 190px);
+  position: relative; width: 100%; aspect-ratio: 4 / 3;
   padding: 0; overflow: hidden;
 }
 .exhibit-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.code-screen > .exhibit { padding: 14px 17px 16px; }
-.code-screen .exhibit-stage { color: var(--yellow); font: 600 12px/1.3 var(--mono); letter-spacing: .08em; }
-.exhibit h1 { margin-top: 6px; font-size: clamp(23px, 6vw, 29px); line-height: 1.06; }
-.exhibit p { margin-top: 8px; font-size: 15px; line-height: 1.35; color: var(--muted); }
-.code-screen .exhibit-guide {
-  display: grid; grid-template-columns: 44px 1fr; align-items: center;
-  gap: 10px 12px; padding: 14px 17px;
+.primary-dock > [hidden] { display: none; }
+.primary-dock .code-entry {
+  grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: 10px; margin: 0; padding: 12px; pointer-events: auto;
 }
-.exhibit-guide .avatar { width: 44px; height: 44px; border-radius: 10px; }
-.code-screen .exhibit-guide .eyebrow { font: 500 12px/1.25 var(--mono); letter-spacing: .045em; color: var(--muted); }
-.exhibit-guide h2 { font-size: 27px; margin-top: 3px; }
-.exhibit-guide p { grid-column: 1 / -1; color: var(--text); font-size: 17px; line-height: 1.3; }
-.code-screen .code-entry { flex: none; margin-top: 0; gap: 10px; padding: 14px 16px 16px; }
-@container (max-height: 755px) {
-  [data-screen="code"] header { min-height: 44px; margin-bottom: 4px; }
-  .code-screen > .exhibit { padding: 10px 15px 12px; }
-  .exhibit p { margin-top: 6px; font-size: 14px; }
-  .code-screen .exhibit-guide { grid-template-columns: 38px 1fr; gap: 7px 10px; padding: 11px 15px; }
-  .exhibit-guide .avatar { width: 38px; height: 38px; }
-  .exhibit-guide p { font-size: 16px; }
-  .code-screen .code-entry { padding: 10px 14px 12px; gap: 8px; }
+.answer-close {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: transparent; color: var(--muted); font: 400 24px/1 var(--body);
 }
 /* Only screen navigation replays the entrance sequence. */
 html[data-motion="on"] [data-enter] {
   :is(.hero, .earth, .guide, .assembly-header, .map-top, .result-tag,
       .welcome-intro, .briefing-card, .instructions-card, .exhibit-photo, .exhibit, .exhibit-guide, .map-art,
       .parts > li, .result-center h1, .result-center p, .map-info,
-      .code-entry, .result-footer, .primary-dock:not(:empty)) {
+      .result-footer, .primary-dock:not(:empty)) {
     animation: frame-in 350ms var(--motion-out) var(--enter-delay, 0ms) backwards;
   }
   :is(.welcome-intro, .briefing-card, .instructions-card, .exhibit-guide, .map-art,
       .parts > li, .result-center h1) { --enter-delay: 95ms; }
   .exhibit { --enter-delay: 50ms; }
-  :is(.parts > li:nth-child(n+3), .result-center p, .map-info, .code-entry) { --enter-delay: 165ms; }
+  :is(.parts > li:nth-child(n+3), .result-center p, .map-info) { --enter-delay: 165ms; }
   :is(.parts > li:nth-child(n+5), .result-footer) { --enter-delay: 210ms; }
   .parts > li:nth-child(n+7) { --enter-delay: 250ms; }
   .primary-dock { --enter-delay: 285ms; }
-  .code-entry button { animation: button-appear 300ms ease-out 285ms backwards; }
+  @media (prefers-reduced-motion: no-preference) {
+    .code-entry:not([hidden]) { animation: frame-in 150ms var(--motion-out); }
+  }
 }
 @keyframes frame-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
-}
-@keyframes button-appear {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 .operation-label {
   display: flex; align-items: center; justify-content: center; gap: 10px;
