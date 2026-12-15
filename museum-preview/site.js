@@ -94,6 +94,14 @@ function startWind() {
       rig.style.transformOrigin=track.neck[0]/24+'% '+track.neck[1]/13.5+'%';
       const poses=track.keys.map(([sec,angle])=>({offset:sec/60,transform:'rotate('+(angle*.32)+'deg)',easing:'ease-in-out'}));
       breeze.push(rig.animate(poses,{duration:60000,iterations:Infinity}));
+      // Without a vertex mesh, keep the full stack together and reduce travel.
+      // Keep the tip of the guard's horn inside the poster at maximum inhale.
+      const breathing=Array.from({length:601},(_,i)=>{
+        const lift=portraitRig.breathAt(track,(i/10)%60);
+        const pad=name==='guard' ? track.breath.height : 0;
+        return {transform:'translateY('+((pad-lift)*.45/13.5)+'%)'};
+      });
+      breeze.push(rig.parentElement.animate(breathing,{duration:60000,iterations:Infinity}));
     }
     const star=art.querySelector('[data-part="star"]');
     const twinkles=portraitRig.shineCues.flatMap(t=>[0,.31,.62].map((dt,i)=>({

@@ -8,22 +8,34 @@ const portraitRig = (() => {
     return t*t*(3-2*t);
   };
   const tracks = {
-    perlica: {neck:[1446,482], keys:[
-      [0,0],[1.8,0],[3.65,1.56],[4.3,1.52],[6.85,-.54],[8.95,0],
-      [15.1,0],[17.8,-1.12],[19.9,-1.08],[21.6,.38],[23.8,0],
-      [30,0],[32.2,1.31],[35,.8],[38.5,-.81],[41,0],[48.9,0],[51.8,-1.38],[54.8,.14],[57,0],[60,0]
+    perlica: {breath:{
+      height:5.25, release:0.59, follow:0.2, band:[471,520,561,830],
+      peaks:[1.72,6.16,11.31,15.67,19.92,24.6,29.87,34.02,38.46,44.11,48.37,52.82,56.84]
+    }, neck:[1446,482], keys:[
+      [0,0],[1.8,0],[3.65,2.34],[4.3,2.28],[6.85,-0.81],[8.95,0],
+      [15.1,0],[17.8,-1.68],[19.9,-1.62],[21.6,0.57],[23.8,0],
+      [30,0],[32.2,1.97],[35,1.2],[38.5,-1.22],[41,0],[48.9,0],[51.8,-2.07],[54.8,0.21],[57,0],[60,0]
     ]},
-    guard: {neck:[1018,283], keys:[
-      [0,0],[4.4,0],[7.15,-1.55],[8.3,-1.48],[10.45,.43],[13,0],
-      [21,0],[24.8,1.27],[27.2,.96],[30,0],[35.8,0],[38.8,-1.48],[42.8,.24],
-      [45.4,0],[52,0],[55.2,1.04],[58,0],[60,0]
+    guard: {breath:{
+      height:5.85, release:0.61, follow:0, band:[269,338,385,716],
+      peaks:[3.92,9.7,14.55,19.32,25.57,31.35,36.33,41.89,46.89,52.08,58.47]
+    }, neck:[1018,283], keys:[
+      [0,0],[4.4,0],[7.15,-2.32],[8.3,-2.22],[10.45,0.65],[13,0],
+      [21,0],[24.8,1.91],[27.2,1.44],[30,0],[35.8,0],[38.8,-2.22],[42.8,0.36],
+      [45.4,0],[52,0],[55.2,1.56],[58,0],[60,0]
     ]},
-    warfarin: {neck:[1825,487], keys:[
-      [0,0],[7.1,0],[9.55,-1.86],[10.7,-1.82],[13.75,.54],[16,.03],
-      [21.2,0],[23,1.14],[26.5,-.72],[29.6,0],[32.8,0],[36.3,-1.62],[37.4,-1.6],
-      [40.6,.57],[43,0],[50,0],[52,1.05],[54,-.22],[56.5,0],[60,0]
+    warfarin: {breath:{
+      height:5.35, release:0.6, follow:0.19, band:[474,522,564,748],
+      peaks:[2.6,8.22,12.76,17.54,22.97,28.05,32.94,37.49,43.37,47.63,53.56,57.73]
+    }, neck:[1825,487], keys:[
+      [0,0],[7.1,0],[9.55,-2.79],[10.7,-2.73],[13.75,0.81],[16,0.05],
+      [21.2,0],[23,1.71],[26.5,-1.08],[29.6,0],[32.8,0],[36.3,-2.43],[37.4,-2.4],
+      [40.6,0.85],[43,0],[50,0],[52,1.58],[54,-0.33],[56.5,0],[60,0]
     ]},
-    yvonne: {neck:[616,522], keys:[
+    yvonne: {breath:{
+      height:4.85, release:0.57, follow:0.18, band:[511,554,623,855],
+      peaks:[0.98,4.79,8.96,13.5,18.28,21.91,26.31,30.61,34.95,39.2,42.68,46.13,50.42,55.01]
+    }, neck:[616,522], keys:[
       [0,0],[.8,0],[2.98,-1.87],[3.65,-1.78],[5.3,.57],[7,0],
       [12.4,0],[14.5,1.56],[16.65,-.53],[19.2,0],[26.7,0],[29.8,-1.55],
       [31,-1.46],[33.9,.55],[36,0],[43.9,0],[46.3,1.55],[48.8,-.25],[51,0],[60,0]
@@ -40,6 +52,30 @@ const portraitRig = (() => {
       }
     }
     return 0;
+  }
+
+  // Peak times are staggered on a circular track. A longer exhale leaves
+  // room for the collar to settle before the next inhalation.
+  function breathAt({breath}, t) {
+    const {peaks,height,release} = breath;
+    const i = peaks.findIndex(peak=>peak>t);
+    const end = i<0 ? peaks[0]+60 : peaks[i];
+    const start = i===0 ? peaks[peaks.length-1]-60 : peaks[i<0 ? peaks.length-1 : i-1];
+    const phase = (t-start)/(end-start);
+    const rest = phase<release ? phase/release : (1-phase)/(1-release);
+    return height*.5*(1+Math.cos(Math.PI*rest));
+  }
+
+  // The same bind-space field carries every layer across each seam. Faces
+  // follow as a rigid unit. Hands can pivot at the elbow without pulling on a cheek.
+  function shoulderWeight(name,x,y) {
+    const {neck,breath:{band,follow}}=tracks[name];
+    const [rise,shoulder,chest,waist]=band;
+    const arm = name==='yvonne' ? 152*(1-smooth(382,491,x)) :
+                name==='warfarin' ? 114*smooth(1914,1951,x) : 0;
+    const side = .76+.24*smooth(24,103,Math.abs(x-neck[0]));
+    const lift = smooth(rise-arm,shoulder-arm,y);
+    return (follow+(side-follow)*lift)*(1-smooth(chest,waist,y));
   }
 
   // Local joint weights are evaluated once, at bind time. First channel: head.
@@ -85,7 +121,7 @@ const portraitRig = (() => {
       if (part==='fringe') wind=smooth(449,542,y);
       if (part==='jacket') wind=smooth(598,787,y);
     }
-    return [head,wind,bag];
+    return [head,wind,bag,shoulderWeight(name,x,y)];
   }
 
   // Uniform spacing in poster space means both sides of every cut share vertices.
@@ -112,11 +148,11 @@ const portraitRig = (() => {
   }
   const vertexSource = `
     attribute vec2 position, texcoord;
-    attribute vec3 weight;
+    attribute vec4 weight;
     uniform vec4 joint, neck;
     uniform vec3 stretch;
     uniform vec2 carry, frame;
-    uniform float lift;
+    uniform float lift, breath;
     varying vec2 uv;
     vec2 swing(vec2 p, vec4 bone) {
       vec2 d=p-bone.xy;
@@ -129,16 +165,23 @@ const portraitRig = (() => {
       vec2 p=position+weight.y*(swing(position,joint)+bend);
       p+=weight.z*swing(position,vec4(1880.,565.,carry));
       p+=weight.x*swing(p,neck);
-      p.y+=lift;
+      p.y+=lift-weight.w*breath;
       gl_Position=vec4(p.x/1200.-1.,1.-p.y/675.,0.,1.);
     }`;
   const fragmentSource = `
     precision mediump float;
     uniform sampler2D paint;
     uniform float glint;
+    uniform vec2 tap;
     varying vec2 uv;
     void main() {
-      vec4 c=texture2D(paint,uv);
+      // Average the footprint of fine hairlines as they cross phone pixels.
+      vec4 c;
+      if(tap.x>0.) {
+        vec2 crossTap=vec2(tap.x,-tap.y);
+        c=.25*(texture2D(paint,uv+tap)+texture2D(paint,uv-tap)
+             +texture2D(paint,uv+crossTap)+texture2D(paint,uv-crossTap));
+      } else c=texture2D(paint,uv);
       if (glint>=0.) {
         // Only the original opaque facets catch light. No separate star sprite.
         vec2 delta=uv*vec2(127.,167.)-vec2(61.,82.);
@@ -188,7 +231,7 @@ const portraitRig = (() => {
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
     const uniforms={};
-    for (const n of ['joint','neck','stretch','carry','frame','glint','lift']) uniforms[n]=gl.getUniformLocation(program,n);
+    for (const n of ['joint','neck','stretch','carry','frame','glint','lift','breath','tap']) uniforms[n]=gl.getUniformLocation(program,n);
     const attributes=['position','texcoord','weight'].map(n=>gl.getAttribLocation(program,n));
     attributes.forEach(loc=>gl.enableVertexAttribArray(loc));
 
@@ -229,10 +272,11 @@ const portraitRig = (() => {
       return {name,person,pieces};
     });
     function resize(){
-      const width=Math.min(2400, Math.max(1088, Math.ceil(art.clientWidth*devicePixelRatio/16)*16));
+      const pixels=Math.round(art.clientWidth*devicePixelRatio);
+      const width=Math.max(16,Math.min(2400,pixels<=640 ? pixels*2 : pixels));
       if(canvas.width!==width) {
         canvas.width=width;
-        canvas.height=width*9/16;
+        canvas.height=Math.round(width*9/16);
         gl.viewport(0,0,width,canvas.height);
       }
     }
@@ -247,6 +291,7 @@ const portraitRig = (() => {
       const cue=shineCues.find(c=>t>=c && t<=c+.62);
       const glint=cue===undefined?-1:(t-cue)/.62;
       const carryAngle=rad*windAt([.49,1.58,0,0,0],1623,windTime)[0];
+      const tap=canvas.width<1280 ? 600/canvas.width : 0;
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.uniform2f(uniforms.carry, Math.cos(carryAngle)-1,Math.sin(carryAngle));
       for(const {name,person,pieces} of actors){
@@ -260,6 +305,7 @@ const portraitRig = (() => {
         const row=blink(eyeMotion[name],t*1000);
         const neck=tracks[name].neck;
         gl.uniform1f(uniforms.lift,lift);
+        gl.uniform1f(uniforms.breath,breathAt(tracks[name],t));
         gl.uniform4f(uniforms.neck,neck[0],neck[1],Math.cos(roll)-1,Math.sin(roll));
         for(const piece of pieces) {
           const {part,pivot,img,wind}=piece;
@@ -280,19 +326,21 @@ const portraitRig = (() => {
           gl.uniform3f(uniforms.stretch,Math.tan(shear*rad),Math.tan(rise*rad),stretch/100);
           gl.uniform2f(uniforms.frame,part==='eyes' ? .125 : 1,part==='eyes'?row/8:0);
           gl.uniform1f(uniforms.glint,part==='star'?glint:-1);
+          const radius=part==='eyes' ? 2*tap : tap;
+          gl.uniform2f(uniforms.tap,radius/img.naturalWidth,radius/img.naturalHeight);
           gl.bindTexture(gl.TEXTURE_2D,piece.tex);
           gl.bindBuffer(gl.ARRAY_BUFFER,piece.vbo);
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,piece.ibo);
-          gl.vertexAttribPointer(attributes[0],2,gl.FLOAT,false,28,0);
-          gl.vertexAttribPointer(attributes[1],2,gl.FLOAT,false,28,8);
-          gl.vertexAttribPointer(attributes[2],3,gl.FLOAT,false,28,16);
+          gl.vertexAttribPointer(attributes[0],2,gl.FLOAT,false,32,0);
+          gl.vertexAttribPointer(attributes[1],2,gl.FLOAT,false,32,8);
+          gl.vertexAttribPointer(attributes[2],4,gl.FLOAT,false,32,16);
           gl.drawElements(gl.TRIANGLES,piece.count,gl.UNSIGNED_SHORT,0);
         }
       }
     }
 
     // The entrance still uses the original CSS clock. Once settled, run a shared
-    // timeline for the neck joints, wind, eyelids and specular highlight.
+    // timeline for the neck joints, shoulders, wind, eyelids and specular highlight.
     let raf=0, elapsed=0, last=null, arriving=false, visible=true, enabled=false;
     function frame(now) {
       if(!enabled || !visible)return;
@@ -328,5 +376,5 @@ const portraitRig = (() => {
     return {play,sync,stop,seek,canvas};
   }
 
-  return {build,tracks,shineCues};
+  return {build,tracks,shineCues,breathAt};
 })();
