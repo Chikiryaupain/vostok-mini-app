@@ -36,32 +36,70 @@ function startBlinks() {
   }
 }
 
-// One common, seamless gust with smaller ripples. Position along the poster,
-// material weight and length determine the delay and amplitude of each joint.
+let portraitStage=null;
+let triedPortrait=false;
+
+function preparePortrait() {
+  if(triedPortrait) return;
+  triedPortrait=true;
+  if (typeof portraitRig==='undefined') return;
+  // A folder opened as file:// cannot supply textures. The standalone HTML
+  // embeds the same WebP layers, so it supports the complete rig offline.
+  if(location.protocol==='file:' && !art.querySelector('[data-part]').src.startsWith('data:'))return;
+  try {
+    portraitStage=portraitRig.build(art,eyeMotion,windAt);
+    portraitStage?.canvas.addEventListener('webglcontextlost',()=>{
+      portraitStage.stop();
+      portraitStage=null;
+      if(root.classList.contains('living')&&!root.classList.contains('play'))startWind();
+    },{once:true});
+  } catch (error) {
+    console.warn('Poster uses the native layer animation.',error);
+  }
+}
+
+// Values are in degrees and percent. Every joint receives the same seamless gust.
+function windAt([lag,turn,bend,lift,spread,tucked=0],x,seconds) {
+  const phase=2*Math.PI*(lag+x/2400*1.2)/18;
+  const t=seconds/18*2*Math.PI-phase;
+  const u=Math.min(1,seconds/1.125,(18-seconds)/1.125);
+  const strength=u*u*(3-2*u);
+  const gust=strength*(.59*Math.sin(3*t)+.27*Math.sin(5*t+1.4)+.14*Math.sin(8*t-.4));
+  const drift=strength*(.68*Math.sin(3*t-.6)+.32*Math.sin(4*t+.9));
+  const sway=tucked?(strength+gust)/2:gust;
+  return [turn*sway, bend*(tucked?sway:.75*gust+.25*drift),
+    lift*(tucked?(strength+drift)/2:drift), spread*(.55*strength+.45*gust)];
+}
+
 function startWind() {
+  if (portraitStage) {
+    portraitStage.play(false);
+    syncWind();
+    return;
+  }
   if (breeze.length) return;
-  const duration = 18000;
+  // Fallback for browsers without WebGL. Coupled parts share a single pivot.
   for (const piece of art.querySelectorAll('[data-wind]')) {
-    const [lag, turn, bend, lift, spread, tucked = 0] = piece.dataset.wind.split(' ').map(Number);
-    const travel = parseFloat(piece.style.left) / 100;
-    const phase = 2 * Math.PI * (lag + travel * 1.2) / 18;
-    const frames = Array.from({length: 145}, (_, i) => {
-      const t = i / 144 * 2 * Math.PI - phase;
-      // Ease into and out of a lull at the original painted pose.
-      const u = Math.min(1, i / 9, (144 - i) / 9);
-      const strength = u * u * (3 - 2 * u);
-      const gust = strength * (.59 * Math.sin(3*t) + .27 * Math.sin(5*t + 1.4) + .14 * Math.sin(8*t - .4));
-      const drift = strength * (.68 * Math.sin(3*t - .6) + .32 * Math.sin(4*t + .9));
-      // A strand tucked behind cloth can swing inward from its painted edge.
-      // Moving it outward would expose the straight cut along the garment.
-      const sway = tucked ? (strength + gust) / 2 : gust;
-      const angle = turn * sway;
-      const flex = bend * (tucked ? sway : .75 * gust + .25 * drift);
-      const rise = lift * (tucked ? (strength + drift) / 2 : drift);
-      const open = 1 + spread * (.55 * strength + .45 * gust) / 100;
-      return {transform: `rotate(${angle}deg) skew(${flex}deg,${rise}deg) scaleX(${open})`};
+    const params=piece.dataset.wind.split(' ').map(Number);
+    const x=Math.round(parseFloat(piece.style.left)*24);
+    const frames=Array.from({length:145},(_,i)=>{
+      const [angle,flex,rise,open]=windAt(params,x,i/8);
+      return {transform:`rotate(${angle}deg) skew(${flex}deg,${rise}deg) scaleX(${1+open/100})`};
     });
-    breeze.push(piece.animate(frames, {duration, iterations: Infinity}));
+    breeze.push(piece.animate(frames,{duration:18000,iterations:Infinity}));
+  }
+  if (typeof portraitRig!=='undefined') {
+    for(const [name,track] of Object.entries(portraitRig.tracks)){
+      const rig=art.querySelector('.'+name+' .rig');
+      rig.style.transformOrigin=track.neck[0]/24+'% '+track.neck[1]/13.5+'%';
+      const poses=track.keys.map(([sec,angle])=>({offset:sec/60,transform:'rotate('+(angle*.32)+'deg)',easing:'ease-in-out'}));
+      breeze.push(rig.animate(poses,{duration:60000,iterations:Infinity}));
+    }
+    const star=art.querySelector('[data-part="star"]');
+    const twinkles=portraitRig.shineCues.flatMap(t=>[0,.31,.62].map((dt,i)=>({
+      offset:(t+dt)/60,filter:i===1?'brightness(1.75)':'brightness(1)'
+    })));
+    breeze.push(star.animate(twinkles,{duration:60000,iterations:Infinity}));
   }
   startBlinks();
   syncWind();
@@ -69,6 +107,7 @@ function startWind() {
 
 function syncWind() {
   const running = onScreen && !document.hidden;
+  portraitStage?.sync(running);
   for (const a of [...breeze, ...blinks]) {
     if (running && a.playState === 'paused') a.play();
     if (!running && a.playState === 'running') a.pause();
@@ -76,6 +115,7 @@ function syncWind() {
 }
 
 function stopWind() {
+  portraitStage?.stop();
   for (const a of [...breeze, ...blinks]) a.cancel();
   breeze.length = 0;
   blinks.length = 0;
@@ -98,7 +138,9 @@ async function startIntro() {
     if (id !== startId) return;
     clearTimeout(fallback);
     // Keep the separated parts on screen when the entrance finishes.
+    preparePortrait();
     root.classList.add('intro', 'living', 'play');
+    portraitStage?.play(true);
     const entrance = art.getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations === 1);
     await Promise.all(entrance.map(a => a.finished));
     if (id !== startId) return;

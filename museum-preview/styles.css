@@ -38,7 +38,12 @@ header{height:calc(80 * var(--u));background:var(--blue);padding-inline:var(--gu
 .art{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:16/9;background:var(--blue);--land:cubic-bezier(.16,.82,.22,1)}
 .art>img,.art .rig img{position:absolute;inset:0 auto auto 0;width:100%;pointer-events:none}
 .art .person,.art .rig{position:absolute;inset:0;pointer-events:none}
-.art .rig{clip-path:inset(0 0 24.3%)}
+.art .rig,.portrait-stage{clip-path:inset(0 0 24.3%)}
+.art [data-cut="top"]{clip-path:inset(0 0 20% 0)}
+.art [data-cut="bottom"]{clip-path:inset(80% 0 0)}
+.portrait-stage{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.joint-motion .portrait-stage{display:block}
+.joint-motion .rig{display:none}
 .eyelids{width:7.58333%;height:6.51852%;position:absolute;overflow:hidden;pointer-events:none}
 .eyelids img{height:800%;will-change:transform}
 /* Keep the same raster origin as the entrance hands off to the wind. */
