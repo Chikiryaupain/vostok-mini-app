@@ -1,29 +1,31 @@
-// Shared participant screens. Only the local harness supplies a registration handler.
-function createRaffleScreens({entrant, playtest = false, onSubmit, getResult, savesLocally = false}) {
-  function banner(tag, heading) {
-    return `<div class="prize-cover draw-hero">
-      <div class="draw-heading">
-        <p class="eyebrow operation-label">${tag}</p>
-        ${title(heading, 'display')}
-      </div>
-      <img class="draw-phones" src="./assets/realme-pair.png" width="416" height="416" alt="">
-    </div>`;
-  }
+function raffleBanner(tag, heading) {
+  return `<div class="prize-cover draw-hero">
+    <div class="draw-heading">
+      <p class="eyebrow operation-label">${tag}</p>
+      ${title(heading, 'display')}
+    </div>
+    <img class="draw-phones" src="./assets/realme-pair.png" width="416" height="416" alt="">
+  </div>`;
+}
 
+// Shared participant screens. The offline demo, local organizer and Telegram client have separate data sources.
+function createRaffleScreens({entrant, playtest = false, connected = false, onSubmit, getResult, savesLocally = false}) {
   function idRow() {
     return `<div class="ticket-number">
-      <span class="eyebrow mono mission-label">${playtest ? 'Тестовый ID' : 'Твой ID'}</span>
+      <span class="eyebrow mono mission-label">${playtest || connected ? 'Тестовый ID' : 'Твой ID'}</span>
       <strong>${entrant}</strong>
     </div>`;
   }
 
   function entry() {
     return `<section class="screen draw draw-entry">
-      ${banner(playtest ? 'Тест · realme' : 'Розыгрыш realme', 'Поздравляем,<br>ты прошёл<br>квест!')}
+      ${raffleBanner(playtest || connected ? 'Тест · realme' : 'Розыгрыш realme', 'Поздравляем,<br>ты прошёл<br>квест!')}
       <form class="card ticket draw-form" id="entry-form" novalidate autocomplete="off">
         ${idRow()}
         <div class="draw-fields">
-          <p>${playtest
+          <p>${connected
+            ? '<b>Тестовая заявка.</b> Оставь вымышленные контакты. Мы сохраним их для проверки розыгрыша.'
+            : playtest
             ? '<b>Тестовая форма.</b> Используй вымышленные контакты. Они не сохраняются и никуда не отправляются.'
             : 'Хочешь выиграть <b>realme 17 Ultra</b>? Оставь контакты. Если ты выиграешь, мы с тобой свяжемся.'}</p>
           <div class="draw-field">
@@ -39,19 +41,22 @@ function createRaffleScreens({entrant, playtest = false, onSubmit, getResult, sa
           <div class="draw-field">
             <label class="draw-agreement" for="entry-agree">
               <input id="entry-agree" type="checkbox" aria-describedby="agree-note" required>
-              <span>Принимаю <button type="button" class="draw-link" data-action="draw-rules" aria-haspopup="dialog">условия розыгрыша</button> и даю согласие на обработку персональных данных</span>
+              <span>${connected ? 'Принимаю <button type="button" class="draw-link" data-action="draw-rules" aria-haspopup="dialog">условия теста</button> и согласен на передачу данных организатору через Cloudflare' : 'Принимаю <button type="button" class="draw-link" data-action="draw-rules" aria-haspopup="dialog">условия розыгрыша</button> и даю согласие на обработку персональных данных'}</span>
             </label>
             <small id="agree-note" hidden></small>
+            ${connected ? '<small class="draw-error" id="registration-error" role="alert" hidden></small>' : ''}
           </div>
         </div>
       </form>
-      <button class="button primary" type="submit" form="entry-form">Участвовать в розыгрыше</button>
+      <button class="button primary" type="submit" form="entry-form">${connected ? 'Отправить тестовую заявку' : 'Участвовать в розыгрыше'}</button>
       ${button('Пропустить', 'skip-draw', 'ghost draw-skip')}
       <dialog class="prizes" id="draw-rules" aria-labelledby="rules-title">
         <div class="prize-copy">
-          <h2 id="rules-title">Условия розыгрыша</h2>
-          <p>Пройди квест и заполни форму. По итогам розыгрыша на главной появятся ID победителей и их призы.</p>
-          <p>${savesLocally ? 'Для теста используй вымышленные контакты. Заявка сохранится в базе на этом компьютере.' : 'Это тест. Данные не отправляются.'} Официальные правила и текст согласия ещё не добавлены.</p>
+          <h2 id="rules-title">${connected ? 'Условия теста' : 'Условия розыгрыша'}</h2>
+          ${connected ? `<p>Это проверка регистрации без выдачи призов. Для одного аккаунта Telegram сохраняется одна заявка.</p>
+          <p>Сервер проверяет подпись Telegram. Тестовые контакты и ID сохраняются на компьютере организатора. В итогах видны только ID победителей.</p>` :
+          `<p>Пройди квест и заполни форму. По итогам розыгрыша на главной появятся ID победителей и их призы.</p>
+          <p>${savesLocally ? 'Для теста используй вымышленные контакты. Заявка сохранится в базе на этом компьютере.' : 'Это тест. Данные не отправляются.'} Официальные правила и текст согласия ещё не добавлены.</p>`}
           ${button('Понятно', 'close-rules')}
         </div>
       </dialog>
@@ -87,8 +92,8 @@ function createRaffleScreens({entrant, playtest = false, onSubmit, getResult, sa
       field.addEventListener('input', () => { if (!note.hidden) check(); });
       return {field, check};
     });
-    if (playtest) {
-      fields[0].field.value = 'test@example.org';
+    if (playtest || connected) {
+      fields[0].field.value = connected ? 'test-' + entrant + '@example.org' : 'test@example.org';
       fields[1].field.value = '+7 (000) 000-00-00';
     }
     // Keep the focused control above the fixed actions while the keyboard opens.
@@ -118,7 +123,7 @@ function createRaffleScreens({entrant, playtest = false, onSubmit, getResult, sa
       } else if (onSubmit) {
         form.setAttribute('aria-busy', 'true');
         try {
-          if (!await onSubmit(fields)) return;
+          if (!await onSubmit(fields) || !form.isConnected) return;
         } finally {
           form.removeAttribute('aria-busy');
         }
@@ -133,14 +138,16 @@ function createRaffleScreens({entrant, playtest = false, onSubmit, getResult, sa
 
   function registered() {
     return `<section class="screen draw draw-registered result confirmed">
-      <div class="eyebrow operation-label">${playtest ? 'Тестовый режим · realme' : 'Розыгрыш realme'}</div>
+      <div class="eyebrow operation-label">${playtest || connected ? 'Тестовый режим · realme' : 'Розыгрыш realme'}</div>
       <div class="result-center">
         ${statusMark('confirmed')}
-        ${title(playtest ? 'Тестовая форма<br>заполнена' : 'Ты участвуешь<br>в розыгрыше')}
+        ${title(connected ? 'Заявка<br>сохранена' : playtest ? 'Тестовая форма<br>заполнена' : 'Ты участвуешь<br>в розыгрыше')}
       </div>
       <div class="card ticket">
         ${idRow()}
-        <p>${playtest
+        <p>${connected
+          ? 'Твой ID участвует в тестовом розыгрыше realme 17 Ultra. Чтобы проверить итоги, нажми «Мой ID» на главной.'
+          : playtest
           ? 'Контакты не отправлены. Посмотри, как будут выглядеть итоги розыгрыша realme 17 Ultra.'
           : 'После акции нажми «Итоги розыгрыша» на главной. Если выиграешь <b>realme 17 Ultra</b>, мы с тобой свяжемся.'}</p>
       </div>
@@ -153,7 +160,7 @@ function createRaffleScreens({entrant, playtest = false, onSubmit, getResult, sa
     const {viewer, winners, played} = getResult();
     const won = winners.includes(viewer);
     return `<section class="screen draw draw-winners">
-      ${banner(playtest ? 'Тестовый режим' : 'Акция завершена', playtest ? 'Пример<br>итогов' : 'Итоги<br>розыгрыша')}
+      ${raffleBanner(playtest || connected ? 'Тестовый режим' : 'Акция завершена', playtest ? 'Пример<br>итогов' : 'Итоги<br>розыгрыша')}
       <div class="card ticket draw-list">
         <div class="draw-prize">
           <span class="eyebrow mono mission-label">Смартфон</span>
@@ -166,7 +173,9 @@ function createRaffleScreens({entrant, playtest = false, onSubmit, getResult, sa
           </li>`).join('')}</ul>
         </div>
         <div class="draw-outcome">
-          ${playtest && won ? '<h3>Пример выигрыша</h3><p>Так мы отметим твой ID в списке. Настоящий розыгрыш ещё не проводился.</p>' :
+          ${connected && won ? '<h3>Твой ID в списке</h3><p>Ты выиграл в тестовом розыгрыше. Призы в этом тесте не выдаются.</p>' :
+            connected && !played ? '<h3>Приём заявок закрыт</h3><p>Это тестовый розыгрыш без выдачи призов.</p>' :
+            playtest && won ? '<h3>Пример выигрыша</h3><p>Так мы отметим твой ID в списке. Настоящий розыгрыш ещё не проводился.</p>' :
             won ? '<h3>Ты выиграл смартфон</h3><p>Мы свяжемся с тобой и расскажем, как забрать приз.</p>' :
             played ? `<h3>В этот раз без приза</h3><p>Твой ID ${viewer} не попал в число победителей. Спасибо за участие в квесте.</p>` :
             '<h3>Розыгрыш завершён</h3><p>Мы свяжемся с победителями и расскажем, как забрать призы.</p>'}
@@ -186,7 +195,7 @@ function createRaffleScreens({entrant, playtest = false, onSubmit, getResult, sa
   return {views: {entry, registered, winners: results}, afterRender};
 }
 
-// Participant-only Telegram playtest. No local server, draw controls or contact storage.
+// Standalone browser preview only. No registration or transmission of contacts.
 function createRafflePlaytest() {
   const entrant = '004821';
   let showWin = true;
@@ -237,5 +246,169 @@ function createRafflePlaytest() {
     ...ui, action, back,
     hasTicket: () => progress.rewarded,
     badge: () => progress.demoEntered ? 'Мой ID' : progress.rewarded ? 'Розыгрыш' : ''
+  };
+}
+
+// Telegram test only. The destination must never come from the launch URL or local storage.
+function createTelegramRaffle() {
+  const endpoint = 'https://kiss-tablets-held-carries.trycloudflare.com';
+  let active;
+  let ui;
+  let state;
+  let reason;
+  const isID = id => typeof id === 'string' && /^\d{6}$/.test(id);
+  const valid = data => data && typeof data.registered === 'boolean' &&
+    (isID(data.id) || (data.id === null && !data.registered && data.winners)) &&
+    (data.winners === null || (Array.isArray(data.winners) && data.winners.length === 3 &&
+      data.winners.every(isID) && new Set(data.winners).size === 3));
+
+  function cancel() {
+    active?.abort();
+    active = null;
+  }
+
+  async function request(path, fields = {}) {
+    if (!telegram?.initData) throw Error('reopen');
+    cancel();
+    const controller = active = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 14000);
+    try {
+      const response = await fetch(endpoint + '/v1/' + path, {
+        method:'POST', redirect:'error', credentials:'omit', cache:'no-store',
+        referrerPolicy:'no-referrer', signal:controller.signal,
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({initData:telegram.initData, ...fields})
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result?.error || 'unavailable');
+      if (!valid(result)) throw Error('unavailable');
+      return result;
+    } finally {
+      clearTimeout(timer);
+      if (active === controller) active = null;
+    }
+  }
+
+  function describe(code) {
+    if (code === 'invalid_telegram' || code === 'reopen') {
+      return 'Закрой мини-приложение и открой квест заново через бота в Telegram.';
+    }
+    if (code === 'check_form') return 'Проверь почту, телефон и согласие на передачу данных.';
+    return 'Сервер не ответил. Проверь соединение и попробуй ещё раз.';
+  }
+
+  function remember(data) {
+    state = data;
+    progress.telegramEntered = data.registered;
+    save();
+  }
+
+  async function submit([{field: email}, {field: phone}, {field: consent}]) {
+    const form = email.form;
+    const alert = form.querySelector('#registration-error');
+    const send = app.querySelector('[form="entry-form"]');
+    const label = send.textContent;
+    send.disabled = true;
+    send.textContent = 'Отправляем заявку…';
+    alert.hidden = true;
+    const fields = {id:state.id, email:email.value.trim(), phone:phone.value.trim(), consent:consent.checked};
+    email.readOnly = phone.readOnly = consent.disabled = true;
+    try {
+      const data = await request('register', fields);
+      if (!form.isConnected) return false;
+      if (!data.registered || data.id !== fields.id) throw Error('refresh');
+      remember(data);
+      return true;
+    } catch (error) {
+      if (!form.isConnected) return false;
+      if (error.message === 'closed' || error.message === 'refresh') {
+        refresh();
+      } else {
+        alert.textContent = describe(error.message);
+        alert.hidden = false;
+        alert.scrollIntoView({block:'nearest'});
+      }
+      return false;
+    } finally {
+      email.readOnly = phone.readOnly = consent.disabled = false;
+      send.disabled = false;
+      send.textContent = label;
+    }
+  }
+
+  async function refresh() {
+    progress.finished = true;
+    save();
+    go('drawLoading');
+    const loading = app.querySelector('[data-screen="drawLoading"]');
+    try {
+      const data = await request('status');
+      if (!loading.isConnected) return;
+      remember(data);
+      ui = createRaffleScreens({
+        entrant:state.id, connected:true, onSubmit:submit,
+        getResult:() => ({viewer:state.id, played:state.registered, winners:state.winners})
+      });
+      go(state.winners ? 'winners' : state.registered ? 'registered' : 'entry');
+    } catch (error) {
+      if (!loading.isConnected) return;
+      reason = error.message;
+      go('drawError');
+    }
+  }
+
+  function connection(failed) {
+    const reopen = failed && (reason === 'invalid_telegram' || reason === 'reopen');
+    const close = reopen && typeof telegram?.close === 'function';
+    const extra = failed && (!reopen || close);
+    return `<section class="screen draw draw-connection">
+      ${raffleBanner('Тест · realme', failed ? 'Не удалось<br>проверить<br>заявку' : 'Твоя<br>заявка')}
+      <div class="card ticket draw-status" role="${failed ? 'alert' : 'status'}">
+        <h2>${reopen ? 'Открой квест заново' : failed ? 'Нет связи с сервером' : 'Проверяем данные'}</h2>
+        <p>${failed ? describe(reason) : 'Получаем твой ID и проверяем, есть ли уже заявка.'}</p>
+      </div>
+      ${close ? button('Закрыть квест', 'draw-close') : extra ? button('Повторить попытку', 'draw-retry') : ''}
+      ${button('На главную', 'draw-home', extra ? 'ghost demo-alt' : 'primary')}
+    </section>`;
+  }
+
+  function home() {
+    cancel();
+    go('welcome');
+  }
+  function action(name) {
+    if (name === 'draw-rules' || name === 'close-rules') {
+      const dialog = app.querySelector('#draw-rules');
+      if (name === 'draw-rules') dialog.showModal();
+      else dialog.close();
+    } else if (name === 'draw-close') {
+      telegram.close();
+    } else if (progress.rewarded && ['finish','prizes','draw-retry'].includes(name)) {
+      refresh();
+    } else if (name === 'skip-draw' || name === 'draw-home') {
+      home();
+    } else {
+      return false;
+    }
+    return true;
+  }
+  const views = {
+    drawLoading:() => connection(false), drawError:() => connection(true),
+    entry:() => ui.views.entry(), registered:() => ui.views.registered(), winners:() => ui.views.winners()
+  };
+  return {
+    views, action,
+    afterRender() {
+      const secondary = app.querySelector('.demo-alt');
+      if (screen === 'drawError' && secondary) app.querySelector('.primary-dock').append(secondary);
+      else ui?.afterRender();
+    },
+    back() {
+      if (!Object.prototype.hasOwnProperty.call(views,screen)) return false;
+      home();
+      return true;
+    },
+    hasTicket:() => progress.rewarded,
+    badge:() => progress.rewarded ? state?.winners ? 'Итоги' : progress.telegramEntered ? 'Мой ID' : 'Розыгрыш' : ''
   };
 }

@@ -27,7 +27,7 @@
 }
 /* Prize poster and the participant's perforated paper ticket. */
 .draw { --gutter: clamp(16px,5cqw,22px); gap: 0; }
-.app-shell:is([data-screen="entry"], [data-screen="winners"]) .screen-scroll {
+.app-shell:has(.draw-hero) .screen-scroll {
   margin-inline: -16px;
   padding-inline: 16px;
 }
@@ -97,6 +97,14 @@
 }
 .draw-field small { color: #855112; font-size: 14px; margin-top: 6px; display: block; }
 .draw-field small[hidden] { display: none; }
+.draw-field .draw-error { font-weight: 600; scroll-margin-block: 12px; }
+.draw .draw-status { padding: var(--gutter); mask: none; }
+.draw .draw-status h2 { margin-bottom: 10px; font-size: 22px; line-height: 1.15; }
+.draw-connection .draw-hero { flex: 0 0 auto; min-height: clamp(194px, 31cqh, 308px); margin-block: auto -22px; }
+.draw-connection .draw-phones { width: min(46%, 26cqh); }
+.draw-connection .draw-heading .display { font-size: min(11cqw, 46px); }
+.draw-connection .draw-status { margin-bottom: auto; }
+.button[form="entry-form"]:disabled { cursor: progress; }
 .draw-field input[aria-invalid="true"] { outline: 2px solid #855112; outline-offset: -2px; }
 .draw-skip, .demo-alt { min-height: 44px; font-size: 14px; }
 .app-shell:has(.demo-alt) { padding-bottom: calc(6px + var(--safe-bottom)); }

@@ -15,7 +15,10 @@ const route = [...quest.sectors, quest.reserve];
 const fresh = () => ({ started: false, opened: 0, pending: false, rewarded: false, finished: false });
 // The separate local review page never reads or advances a player's saved quest.
 const review = localPreview && window.rafflePreview;
-const raffle = review || (typeof createRafflePlaytest === 'function' ? createRafflePlaytest() : null);
+// If the SDK failed to load in a WebView, never simulate a successful registration.
+const telegramLaunch = inTelegram || /(?:^#|&)tgWebApp(?:Data|Version|Platform)=/.test(location.hash);
+const raffle = review || (typeof createRaffleScreens !== 'function' ? null :
+  telegramLaunch ? createTelegramRaffle() : createRafflePlaytest());
 let progress = review ? review.completedQuest() : load();
 let screen = review ? review.start : initialScreen();
 let selected = Math.min(progress.opened, total - 1);
@@ -36,6 +39,7 @@ function load() {
       rewarded: saved.rewarded === true && saved.opened >= 8,
       finished: saved.finished === true,
       demoEntered: saved.demoEntered === true && saved.rewarded === true && saved.opened >= 8,
+      telegramEntered: saved.telegramEntered === true && saved.rewarded === true && saved.opened >= 8,
     };
   } catch {
     return fresh();
