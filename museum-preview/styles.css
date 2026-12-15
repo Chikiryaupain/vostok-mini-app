@@ -58,9 +58,9 @@ header{height:calc(80 * var(--u));background:var(--blue);padding-inline:var(--gu
 .lockup span img+img{transform:scaleX(-1)}
 /* Keep each figure opaque and hidden until its own upward slide starts. */
 .art .person.perlica{--cue:.12s}
-.art .person.guard{--cue:.34s}
-.art .person.warfarin{--cue:.56s}
-.art .person.yvonne{--cue:.78s}
+.art .person.guard{--cue:.27s}
+.art .person.warfarin{--cue:.42s}
+.art .person.yvonne{--cue:.57s}
 .intro.play .backdrop{animation:backdrop 1.25s var(--land) both}
 .intro.play .person{
   visibility:hidden;
@@ -370,6 +370,4 @@ body:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none!important}
-  html:not([data-preview-motion]) .art>*{animation:none!important}
-  html:not([data-preview-motion]) .intro .art :is(.keyvisual,.lockup){opacity:1}
 }

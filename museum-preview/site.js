@@ -3,7 +3,6 @@
 const root = document.documentElement;
 const art = document.querySelector('.art');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const showIntro = () => !reduced.matches || root.hasAttribute('data-preview-motion');
 const toggle = document.querySelector('.motion-toggle');
 const breeze = [];
 let onScreen = true;
@@ -89,19 +88,7 @@ function showStill() {
   toggle.hidden = false;
 }
 
-function staticPoster() {
-  startId++;
-  showStill();
-}
-
-function replayPoster() {
-  // A tap opts in for this page only. Keep the team's explicit URL setting.
-  if (!showIntro()) root.dataset.previewMotion = 'manual';
-  startIntro();
-}
-
 async function startIntro() {
-  if (!showIntro()) return staticPoster();
   if (root.classList.contains('play')) return;
   const id = ++startId;
   root.classList.add('intro');
@@ -112,7 +99,6 @@ async function startIntro() {
   try {
     await Promise.all([...art.querySelectorAll('img:not(.keyvisual)')].map(img => img.decode()));
     if (id !== startId) return;
-    if (!showIntro()) return staticPoster();
     clearTimeout(fallback);
     userPaused = false;
     // Keep the separated parts on screen when the entrance finishes.
@@ -126,7 +112,7 @@ async function startIntro() {
     toggle.hidden = false;
     showControl();
   } catch {
-    if (id === startId) staticPoster();
+    if (id === startId) showStill();
   } finally {
     clearTimeout(fallback);
   }
@@ -137,7 +123,7 @@ function showControl() {
   toggle.setAttribute('aria-label', toggle.title);
 }
 toggle.addEventListener('click', () => {
-  if (!root.classList.contains('living')) return replayPoster();
+  if (!root.classList.contains('living')) return startIntro();
   userPaused = !userPaused;
   syncWind();
   showControl();
@@ -145,7 +131,7 @@ toggle.addEventListener('click', () => {
 document.querySelector('.brand').addEventListener('click', event => {
   event.preventDefault();
   window.scrollTo(0, 0);
-  replayPoster();
+  startIntro();
 });
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(([entry]) => {
@@ -154,11 +140,6 @@ if ('IntersectionObserver' in window) {
   }).observe(art);
 }
 document.addEventListener('visibilitychange', syncWind);
-reduced.addEventListener('change', () => {
-  if (root.dataset.previewMotion === 'manual') delete root.dataset.previewMotion;
-  if (!showIntro()) return staticPoster();
-  if (!root.matches('.intro, .living')) startIntro();
-});
 startIntro();
 
 const days = document.querySelectorAll('[data-day]');
