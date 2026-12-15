@@ -3,10 +3,8 @@
 const root = document.documentElement;
 const art = document.querySelector('.art');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const toggle = document.querySelector('.motion-toggle');
 const breeze = [];
 let onScreen = true;
-let userPaused = false;
 let startId = 0;
 
 // Each actor has a distinct blink rhythm. Cues are in ms after the entrance.
@@ -67,7 +65,7 @@ function startWind() {
 }
 
 function syncWind() {
-  const running = onScreen && !document.hidden && !userPaused;
+  const running = onScreen && !document.hidden;
   for (const a of [...breeze, ...blinks]) {
     if (running && a.playState === 'paused') a.play();
     if (!running && a.playState === 'running') a.pause();
@@ -83,9 +81,6 @@ function stopWind() {
 function showStill() {
   root.classList.remove('intro', 'play', 'living');
   stopWind();
-  toggle.title = 'Запустить анимацию афиши';
-  toggle.setAttribute('aria-label', toggle.title);
-  toggle.hidden = false;
 }
 
 async function startIntro() {
@@ -93,24 +88,19 @@ async function startIntro() {
   const id = ++startId;
   root.classList.add('intro');
   stopWind();
-  toggle.hidden = true;
   // Show the still while loading on a slow connection, without losing the pending intro.
   const fallback = setTimeout(() => { if (id === startId) showStill(); }, 6000);
   try {
     await Promise.all([...art.querySelectorAll('img:not(.keyvisual)')].map(img => img.decode()));
     if (id !== startId) return;
     clearTimeout(fallback);
-    userPaused = false;
     // Keep the separated parts on screen when the entrance finishes.
-    toggle.hidden = true;
     root.classList.add('intro', 'living', 'play');
     const entrance = art.getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations === 1);
     await Promise.all(entrance.map(a => a.finished));
     if (id !== startId) return;
     root.classList.remove('intro', 'play');
     startWind();
-    toggle.hidden = false;
-    showControl();
   } catch {
     if (id === startId) showStill();
   } finally {
@@ -118,16 +108,6 @@ async function startIntro() {
   }
 }
 
-function showControl() {
-  toggle.title = userPaused ? 'Продолжить анимацию' : 'Приостановить анимацию';
-  toggle.setAttribute('aria-label', toggle.title);
-}
-toggle.addEventListener('click', () => {
-  if (!root.classList.contains('living')) return startIntro();
-  userPaused = !userPaused;
-  syncWind();
-  showControl();
-});
 document.querySelector('.brand').addEventListener('click', event => {
   event.preventDefault();
   window.scrollTo(0, 0);
