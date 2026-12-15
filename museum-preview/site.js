@@ -3,7 +3,7 @@
 const root = document.documentElement;
 const art = document.querySelector('.art');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const showIntro = () => !reduced.matches || root.dataset.previewMotion === 'full';
+const showIntro = () => !reduced.matches || root.hasAttribute('data-preview-motion');
 const toggle = document.querySelector('.motion-toggle');
 const breeze = [];
 let onScreen = true;
@@ -81,11 +81,23 @@ function stopWind() {
   blinks.length = 0;
 }
 
-function staticPoster() {
-  startId++;
+function showStill() {
   root.classList.remove('intro', 'play', 'living');
   stopWind();
-  toggle.hidden = true;
+  toggle.title = 'Запустить анимацию афиши';
+  toggle.setAttribute('aria-label', toggle.title);
+  toggle.hidden = false;
+}
+
+function staticPoster() {
+  startId++;
+  showStill();
+}
+
+function replayPoster() {
+  // A tap opts in for this page only. Keep the team's explicit URL setting.
+  if (!showIntro()) root.dataset.previewMotion = 'manual';
+  startIntro();
 }
 
 async function startIntro() {
@@ -95,7 +107,8 @@ async function startIntro() {
   root.classList.add('intro');
   stopWind();
   toggle.hidden = true;
-  const fallback = setTimeout(() => { if (id === startId) staticPoster(); }, 6000);
+  // Show the still while loading on a slow connection, without losing the pending intro.
+  const fallback = setTimeout(() => { if (id === startId) showStill(); }, 6000);
   try {
     await Promise.all([...art.querySelectorAll('img:not(.keyvisual)')].map(img => img.decode()));
     if (id !== startId) return;
@@ -103,7 +116,8 @@ async function startIntro() {
     clearTimeout(fallback);
     userPaused = false;
     // Keep the separated parts on screen when the entrance finishes.
-    root.classList.add('living', 'play');
+    toggle.hidden = true;
+    root.classList.add('intro', 'living', 'play');
     const entrance = art.getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations === 1);
     await Promise.all(entrance.map(a => a.finished));
     if (id !== startId) return;
@@ -123,6 +137,7 @@ function showControl() {
   toggle.setAttribute('aria-label', toggle.title);
 }
 toggle.addEventListener('click', () => {
+  if (!root.classList.contains('living')) return replayPoster();
   userPaused = !userPaused;
   syncWind();
   showControl();
@@ -130,7 +145,7 @@ toggle.addEventListener('click', () => {
 document.querySelector('.brand').addEventListener('click', event => {
   event.preventDefault();
   window.scrollTo(0, 0);
-  startIntro();
+  replayPoster();
 });
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(([entry]) => {
@@ -139,7 +154,11 @@ if ('IntersectionObserver' in window) {
   }).observe(art);
 }
 document.addEventListener('visibilitychange', syncWind);
-reduced.addEventListener('change', () => showIntro() ? startIntro() : staticPoster());
+reduced.addEventListener('change', () => {
+  if (root.dataset.previewMotion === 'manual') delete root.dataset.previewMotion;
+  if (!showIntro()) return staticPoster();
+  if (!root.matches('.intro, .living')) startIntro();
+});
 startIntro();
 
 const days = document.querySelectorAll('[data-day]');
