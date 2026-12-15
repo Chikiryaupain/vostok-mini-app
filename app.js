@@ -3,6 +3,13 @@ const telegram = window.Telegram?.WebApp;
 const inTelegram = Boolean(telegram?.initData);
 const telegramUser = telegram?.initDataUnsafe?.user?.id;
 const storageKey = 'vostok-quest.v1' + (telegramUser ? '.' + telegramUser : '');
+// Set to null after the playtest to use the individual exhibit codes in quest.js.
+const testAnswer = '1111';
+const localPreview = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+// The standalone demo and explicit motion preview show the complete status sequence.
+const previewMotion = location.protocol === 'file:' ||
+  (localPreview && new URLSearchParams(location.search).get('motion') === 'full');
+document.documentElement.toggleAttribute('data-preview-motion', previewMotion);
 const total = quest.sectors.length;
 const route = [...quest.sectors, quest.reserve];
 const fresh = () => ({ started: false, opened: 0, pending: false, rewarded: false, finished: false });
@@ -53,6 +60,11 @@ const go = (next, focus = true) => {
 };
 
 function back() {
+  const prizes = app.querySelector('#prizes[open]');
+  if (prizes) {
+    prizes.close();
+    return;
+  }
   switch (screen) {
     case 'briefing': go('welcome'); break;
     case 'instructions': go('briefing'); break;
@@ -78,7 +90,7 @@ const brand = `<span class="brand" aria-hidden="true">
   <img src="./assets/museum.svg" width="982" height="221" alt="">
 </span>`;
 const earth = `<div class="earth" aria-hidden="true"></div>`;
-const avatar = '<img class="avatar" src="./assets/avatar.png" width="82" height="82" alt="">';
+const avatar = '<img class="avatar" src="./assets/yvonne-guide.png" width="82" height="82" alt="">';
 const exhibitPhoto = id => `./assets/exhibits/${id}.png`;
 
 function mapArt() {
@@ -86,7 +98,7 @@ function mapArt() {
   const labels = { active: 'текущее задание', opened: 'пройдено', locked: 'закрыто' };
   return `<svg class="floorplan" viewBox="0 0 445 698" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Игровая схема маршрута">
     <defs>
-      <pattern id="fog" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#161614"/><path d="M0 0V5" stroke="#24241f" stroke-width="1"/></pattern>
+      <pattern id="fog" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#254e68"/><path d="M0 0V5" stroke="#47728a" stroke-width="1"/></pattern>
     </defs>
     <g aria-hidden="true">${links.map((d, index) =>
       `<path class="hall-links${index < progress.opened ? ' traversed' : ''}" d="${d}"/>`).join('')}</g>
@@ -108,6 +120,7 @@ function mapArt() {
           tabindex="0" aria-pressed="${index === selected}" data-action="select:${index}"
           aria-label="${reserve ? 'Резерв' : 'Задание'} ${id}, ${name}, ${labels[status]}">
           <rect class="stop-hit" x="-42" y="-42" width="84" height="84"/>
+          ${status === 'active' ? '<circle class="stop-beacon" r="32"/>' : ''}
           ${reserve ? '<rect class="reserve-frame" x="-46" y="-26" width="92" height="52"/>' :
             `<rect class="stop-tag" x="${-tagWidth / 2}" y="-14" width="${tagWidth}" height="28"/>`}
           <text class="room-number" text-anchor="middle" x="${showLock ? -8 : 0}" y="${reserve ? -3 : 7}">${id}</text>
@@ -134,7 +147,7 @@ function mapScreen() {
       <div>
         ${title('Карта квеста', 'mono map-title')}
         <div class="counter" role="img" aria-label="Задание ${Math.min(progress.opened + 1, total)} из ${route.length}. Пройдено ${progress.opened}, одно задание в резерве.">
-          <img src="./assets/sector-mark.png" alt="">
+          <span class="sector-mark" aria-hidden="true"></span>
           <span>${number(Math.min(progress.opened + 1, total))}<span class="counter-total">/${number(route.length)}</span></span>
           <span class="sector-sequence" aria-hidden="true">${route.map((_, index) => `<i class="${sectorStatus(index)}"></i>`).join('')}</span>
         </div>
@@ -215,38 +228,38 @@ function answerForm() {
 }
 
 function statusMark(kind) {
-  const reward = kind === 'reward';
+  const perimeter = 'M160 3 264 107 160 211 56 107Z';
+  const middle = 'M160 23 244 107 160 191 76 107Z';
+  const inner = 'M160 35 232 107 160 179 88 107Z';
   return `<div class="status-icon" aria-hidden="true">
-    <svg class="sector-diamonds" viewBox="${reward ? '40 -13 240 240' : '0 0 320 214'}" fill="none">
-      <defs>
-        <path id="sector-perimeter" pathLength="100" d="M160 3 264 107 160 211 56 107Z"/>
-        <path id="sector-middle" pathLength="100" d="M160 23 244 107 160 191 76 107Z"/>
-        <path id="sector-inner" pathLength="100" d="M160 35 232 107 160 179 88 107Z"/>
-      </defs>
+    <svg class="sector-diamonds" viewBox="0 0 320 214" fill="none">
       <g id="sector-rings" stroke="currentColor" stroke-linejoin="round">
         <g class="diamond-outer">
-          <use class="diamond-track" href="#sector-perimeter" stroke-dasharray="6 1 .4 1"/>
-          <use class="diamond-tracer" href="#sector-perimeter" stroke-dasharray="6.5 43.5" stroke-linecap="round"/>
+          <path class="diamond-track" d="${perimeter}" pathLength="100" stroke-dasharray="6 1 .4 1"/>
+          <path class="diamond-tracer" d="${perimeter}" pathLength="100" stroke-dasharray="8 42" stroke-linecap="round"/>
         </g>
         <g class="diamond-middle">
-          <use class="diamond-rail" href="#sector-middle"/>
-          <use class="inner-tracer" href="#sector-middle" stroke-dasharray="14 86"/>
+          <path class="diamond-rail" d="${middle}"/>
+          <path class="inner-tracer" d="${middle}" pathLength="100" stroke-dasharray="14 86"/>
         </g>
         <g class="diamond-light">
-          <use class="diamond-rail" href="#sector-inner"/>
-          <use class="inner-tracer" href="#sector-inner" stroke-dasharray="10 90"/>
+          <path class="diamond-rail" d="${inner}"/>
+          <path class="inner-tracer" d="${inner}" pathLength="100" stroke-dasharray="10 90"/>
         </g>
         <path class="diamond-accents" d="m151 36 9-9 9 9m62 62 9 9-9 9m-62 62-9 9-9-9m-62-62-9-9 9-9" stroke-width="2"/>
       </g>
     </svg>
     <svg class="unlock-symbol" viewBox="0 0 100 100">
-      ${reward || kind === 'mission' ? `<g fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round">
+      ${kind === 'reward' || kind === 'mission' ? `<g fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round">
       <path d="M29 26H15v8q0 17 21 18m35-26h14v8q0 17-21 18"/>
       <path d="M28 20h44l-3 23q-3 17-19 21-16-4-19-21Z" fill="currentColor"/>
       <path d="M50 62v14m-14 5h28l-6-6H42Z"/>
-    </g>` : kind === 'unlocked' ? `<path d="M34 51V34a16 16 0 0 1 32 0v17" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+    </g>` : kind === 'unlocked' ? `<path class="shackle" d="M34 33V29a16 16 0 0 1 32 0v31" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
     <rect x="24" y="48" width="52" height="38" rx="8" fill="currentColor"/>
-    <path d="M50 61v10" stroke="#12232b" stroke-width="6" stroke-linecap="round"/>` : `<path d="${kind === 'confirmed' ? 'M20 51l20 20 40-43' : 'M27 27l46 46M73 27L27 73'}" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`}
+    <path d="M50 61v10" stroke="#12232b" stroke-width="6" stroke-linecap="round"/>` : `<g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+      ${kind === 'confirmed' ? '<path class="mark-stroke" pathLength="1" d="M20 51l20 20 40-43"/>' :
+        '<path class="mark-stroke" pathLength="1" d="M27 27l46 46"/><path class="mark-stroke" pathLength="1" d="M73 27L27 73"/>'}
+    </g>`}
     </svg>
   </div>`;
 }
@@ -254,16 +267,19 @@ function statusMark(kind) {
 function statusScreen(kind) {
   const sector = quest.sectors[progress.opened - 1];
   const messages = {
-    confirmed: { title: 'Данные успешно подтверждены', credit: 'Доступ разрешён',
+    confirmed: { title: 'Данные успешно<br>подтверждены', credit: 'Доступ разрешён',
       body: 'Ты верно ответил на вопрос.<br>Открой сектор, чтобы получить<br>ещё одну деталь «Востока».', button: 'Открыть сектор', action: 'unlock' },
     incorrect: { title: 'Этот код<br>не подошёл', credit: 'Можно повторить',
       body: 'Прочитай вопрос Ивонны,<br>сверь ответ у экспоната<br>и введи четыре цифры ещё раз.', button: 'Попробовать ещё раз', action: 'retry' },
-    unlocked: { tag: 'Новая область', title: 'Сектор открыт', credit: '<b>+1</b> сектор',
+    unlocked: { tag: 'Новая область', title: `Сектор ${sector?.id ?? ''}<br>открыт`, credit: '<b>+1</b> сектор',
       body: `Ты получил деталь ракеты:<br>«${sector?.part}».<br>Следующий сектор — на карте.`,
       button: 'Продолжить', action: progress.opened === total ? 'mission' : 'next-sector' },
-    mission: { tag: 'Оператор, отличная работа!', title: 'Миссия успешно выполнена!', credit: '<b>100%</b> прогресс',
-      body: 'Все детали «Востока» в сборе.<br>Забери свою награду<br>в Центре управления полётами.',
+    mission: { tag: 'Операция «Восток»', title: 'Миссия успешно<br>выполнена', credit: '<b>100%</b> прогресс',
+      body: 'Все детали «Востока» в сборе.<br>Запусти ракету в ЦУП<br>и забери награду.',
       button: 'Получить награду', action: 'claim' },
+    reward: { tag: 'Операция «Восток»', title: 'Награда<br>разблокирована', credit: 'Забери в ЦУП',
+      body: `Тебя ждут мерч коллаборации<br>и бонусы в Arknights: Endfield.<br>${quest.reward}`,
+      button: 'Закончить путешествие', action: 'finish' },
   };
   const result = messages[kind];
   return `<section class="screen result ${kind}">
@@ -312,21 +328,65 @@ function assemblyScreen() {
   </section>`;
 }
 
+function prizeDialog() {
+  return `<dialog id="prizes" class="prizes" aria-labelledby="prize-title">
+    <div class="prize-cover">
+      <button type="button" class="prize-close" data-action="close-prizes" aria-label="Закрыть окно призов" autofocus>×</button>
+      <h2 id="prize-title" class="display">Призы<br>квеста</h2>
+      <img src="./assets/realme-pair.png" class="prize-pair" width="416" height="416" alt="">
+    </div>
+    <div class="prize-copy">
+      <p>Собери ракету «Восток» и запусти её в Центре управления полётами (ЦУП).</p>
+      <section class="prize-detail">
+        <h3>За прохождение</h3>
+        <p>Ты получишь мерч коллаборации и бонусы в Arknights: Endfield.</p>
+      </section>
+      <section class="prize-detail">
+        <h3>Розыгрыш realme 17 Ultra</h3>
+        <p>У тебя будет шанс выиграть смартфон от realme, технологического партнёра мероприятия.</p>
+      </section>
+      ${button('Понятно', 'close-prizes')}
+    </div>
+  </dialog>`;
+}
+
+function showPrizes() {
+  const dialog = app.querySelector('#prizes');
+  if (!dialog || dialog.open) return;
+  const backButton = inTelegram && telegram.isVersionAtLeast?.('6.1') ? telegram.BackButton : null;
+  dialog.addEventListener('close', () => {
+    if (screen === 'welcome') backButton?.hide();
+    app.querySelector('[data-action="prizes"]')?.focus({ preventScroll: true });
+  }, { once: true });
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  backButton?.show();
+  haptic('light');
+}
+
 const views = {
   welcome: () => `<section class="screen welcome">
-    <div class="hero">${title('<span class="operation-label">Операция</span> «Восток»', 'display')}</div>
+    <div class="hero">
+      ${title('<span class="operation-label">Операция</span> «Восток»', 'display')}
+      <div class="hero-portrait" aria-hidden="true"></div>
+      <button type="button" class="prize-badge" data-action="prizes" aria-haspopup="dialog" aria-controls="prizes">
+        <span class="phones" aria-hidden="true"><img src="./assets/realme-17-ultra.png" width="3840" height="1300" alt=""></span>
+        <span class="prize-label">Получай призы</span>
+      </button>
+    </div>
     <div class="welcome-intro">
       <p>Исследуй музей,<br>ответь на вопросы Ивонны<br>и собери ракету к старту.</p>
       ${progress.rewarded ? button('Принять участие', 'participate') :
         button(progress.started ? 'Продолжить квест' : 'Отправиться в путь', 'start')}
     </div>
+    ${prizeDialog()}
   </section>`,
   briefing: () => `<section class="screen briefing">
     ${earth}
     <div class="card briefing-card">
       <div class="eyebrow mono mission-label">Новое задание</div>
       ${title('Исследовательская<br>операция: космос')}
-      <p>Вам предстоит отправиться в исследовательскую экспедицию по Музею космонавтики. Изучайте экспонаты, собирайте данные и открывайте новые секторы.</p>
+      <p>Исследуй залы Музея космонавтики. Находи экспонаты, отвечай на вопросы и открывай новые секторы.</p>
     </div>
     <div class="actions">${button('Начать путешествие', 'instructions')}</div>
   </section>`,
@@ -334,7 +394,7 @@ const views = {
     <div class="card guide">
       <div class="eyebrow mono">Проводник</div>
       ${title('Ивонна', 'display')}
-      <p>Для прохождения миссии перемещайся по музею и внимательно изучай экспонаты. Правильный ответ откроет следующий сектор.</p>
+      <p>Осмотри экспонаты в музее. Подсказки к моим вопросам ищи на табличках рядом с ними.</p>
       ${avatar}
     </div>
     <div class="card instructions-card">
@@ -344,7 +404,7 @@ const views = {
         <li>Найди экспонат по фотографии и прочитай вопрос Ивонны</li>
         <li>Введи ответ из четырёх цифр, чтобы открыть сектор и получить деталь ракеты</li>
       </ol>
-      <p>Ответь на все девять вопросов, собери ракету и приходи за призом в ЦУП.</p>
+      <p>Ответь на девять вопросов, собери ракету и запусти её в ЦУП.</p>
     </div>
     <div class="actions">${button('Принять задание', 'begin')}</div>
   </section>`,
@@ -354,17 +414,7 @@ const views = {
   incorrect: () => statusScreen('incorrect'),
   unlocked: () => statusScreen('unlocked'),
   mission: () => statusScreen('mission'),
-  reward: () => `<section class="screen briefing">
-    <div class="earth reward-art" aria-hidden="true">${statusMark('reward')}</div>
-    <div class="card briefing-card">
-      <div class="eyebrow mono mission-label">Награда разблокирована</div>
-      ${title('Поздравляем<br>с успешным<br>прохождением')}
-      <p>Тебя ждёт <span class="reward-name">памятный подарок коллаборации</span>. ${quest.reward}</p>
-    </div>
-    <div class="actions">
-      ${button('Закончить путешествие', 'finish')}
-    </div>
-  </section>`,
+  reward: () => statusScreen('reward'),
   assembly: assemblyScreen,
 };
 
@@ -517,13 +567,62 @@ function syncCode() {
   });
 }
 
-function haptic(type) {
+function haptic(type, fallbackMs = 0) {
   try {
-    if (!telegram?.isVersionAtLeast?.('6.1')) return;
+    if (!telegram?.isVersionAtLeast?.('6.1') || !telegram.HapticFeedback) {
+      if (fallbackMs) navigator.vibrate?.(fallbackMs);
+      return;
+    }
     const feedback = telegram.HapticFeedback;
     if (type === 'light') feedback?.impactOccurred?.('light');
     else feedback?.notificationOccurred?.(type);
   } catch { /* Сбой тактильного отклика не должен прерывать квест. */ }
+}
+
+// Only the final unlock celebrates. Restoring progress or going back never replays it.
+function celebrateMission() {
+  const icon = app.querySelector('.mission .status-icon');
+  const motion = document.documentElement.dataset.motion === 'on' &&
+    (previewMotion || !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (!motion || !icon?.animate) {
+    haptic('success', 45);
+    return;
+  }
+  // Wait for the cup to appear, then emit the paper and the tactile cue together.
+  setTimeout(() => {
+    if (!icon.isConnected) return;
+    haptic('success', 45);
+    const height = icon.clientHeight;
+    const radius = icon.closest('.screen-scroll').clientWidth / 2 - 18;
+    const colors = ['var(--gold)', 'var(--panel)', '#a4e1fc', '#90efc5', '#ff9193'];
+    for (let i = 0; i < 50; i++) {
+      const piece = document.createElement('i');
+      piece.className = 'confetti';
+      piece.style.background = colors[i % colors.length];
+      if (i % 3 === 0) piece.style.height = '5px';
+      else if (i % 4 === 0) piece.style.width = '3px';
+      icon.prepend(piece);
+      const side = i % 2 ? 1 : -1;
+      const reach = radius * (.15 + .85 * Math.sqrt(i / 50));
+      const lift = height * (.15 + Math.random() * .77);
+      const spin = side * (240 + Math.random() * 420);
+      const phase = i * 2.4;
+      const frames = Array.from({ length: 21 }, (_, step) => {
+        const t = step / 20;
+        // Fast outward travel, a ballistic arc, then a short flutter as the paper falls.
+        const x = side * reach * (1 - (1 - t) ** 3) + 10 * t * Math.sin(phase + 10 * t);
+        const y = .53 * height * t * t - 4 * lift * t * (1 - t);
+        return {
+          transform: `translate(${x}px, ${y}px) rotate(${spin * t + i * 31}deg) rotateY(${spin * 1.6 * t}deg)`,
+          opacity: Math.min(1, (1 - t) * 4),
+        };
+      });
+      const flight = piece.animate(frames, {
+        duration: 1050 + Math.random() * 770, delay: Math.random() * 65, fill: 'both',
+      });
+      flight.onfinish = () => piece.remove();
+    }
+  }, 260);
 }
 
 function restart(firstScreen = 'welcome') {
@@ -540,6 +639,8 @@ function handleAction(action) {
     return;
   }
   switch (action) {
+    case 'prizes': showPrizes(); break;
+    case 'close-prizes': app.querySelector('#prizes')?.close(); break;
     case 'start': go(progress.started ? initialScreen() : 'briefing'); break;
     case 'participate':
       if (progress.rewarded) restart('briefing');
@@ -569,9 +670,10 @@ function handleAction(action) {
       progress.pending = false;
       selected = progress.opened - 1;
       save();
-      haptic('success');
       code = '';
       go(progress.opened === total ? 'mission' : 'unlocked');
+      if (screen === 'mission') celebrateMission();
+      else haptic('success');
       break;
     case 'next-sector':
       selected = Math.min(progress.opened, total - 1);
@@ -608,6 +710,13 @@ function handleAction(action) {
 }
 
 app.addEventListener('click', event => {
+  if (event.target.id === 'prizes') {
+    const box = event.target.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) {
+      event.target.close();
+    }
+    return;
+  }
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action) handleAction(action);
 });
@@ -663,7 +772,8 @@ async function checkAnswer(form) {
   form.elements.code.readOnly = true;
   form.querySelector('.answer-close').disabled = true;
   codeViewport.disconnect();
-  const valid = code === quest.sectors[progress.opened].code;
+  const expectedCode = testAnswer ?? quest.sectors[progress.opened].code;
+  const valid = code === expectedCode;
   haptic(valid ? 'success' : 'error');
   const keyboardClosed = dismissCodeKeyboard(form);
   if (valid) {
@@ -702,8 +812,9 @@ if (inTelegram) {
   telegram.expand();
   if (telegram.isVersionAtLeast?.('6.1')) {
     telegram.BackButton.onClick(back);
-    telegram.setHeaderColor(telegram.isVersionAtLeast('6.9') ? '#0d0d0c' : 'bg_color');
-    telegram.setBackgroundColor('#0d0d0c');
+    const theme = document.querySelector('meta[name="theme-color"]').content;
+    telegram.setHeaderColor(telegram.isVersionAtLeast('6.9') ? theme : 'bg_color');
+    telegram.setBackgroundColor(theme);
   }
 }
 render();
@@ -712,5 +823,5 @@ window.addEventListener('load', () => {
   if (screen !== 'welcome' || navigator.connection?.saveData) return;
   const nextImage = new Image();
   nextImage.fetchPriority = 'low';
-  nextImage.src = './assets/orbit.webp';
+  nextImage.src = './assets/observation-deck.png';
 }, { once: true });
