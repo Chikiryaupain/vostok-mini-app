@@ -322,7 +322,7 @@ function createTelegramRaffle() {
     } catch (error) {
       if (!form.isConnected) return false;
       if (error.message === 'closed' || error.message === 'refresh') {
-        refresh();
+        await refresh();
       } else {
         alert.textContent = describe(error.message);
         alert.hidden = false;
@@ -337,13 +337,15 @@ function createTelegramRaffle() {
   }
 
   async function refresh() {
+    // Keep the current screen mounted while the status request is in flight.
+    const source = app.querySelector('.app-shell');
+    if (source.hasAttribute('aria-busy')) return;
+    source.setAttribute('aria-busy', 'true');
     progress.finished = true;
     save();
-    go('drawLoading');
-    const loading = app.querySelector('[data-screen="drawLoading"]');
     try {
       const data = await request('status');
-      if (!loading.isConnected) return;
+      if (!source.isConnected) return;
       remember(data);
       ui = createRaffleScreens({
         entrant:state.id, connected:true, onSubmit:submit,
@@ -351,21 +353,23 @@ function createTelegramRaffle() {
       });
       go(state.winners ? 'winners' : state.registered ? 'registered' : 'entry');
     } catch (error) {
-      if (!loading.isConnected) return;
+      if (!source.isConnected) return;
       reason = error.message;
       go('drawError');
+    } finally {
+      source.removeAttribute('aria-busy');
     }
   }
 
-  function connection(failed) {
-    const reopen = failed && (reason === 'invalid_telegram' || reason === 'reopen');
+  function drawError() {
+    const reopen = reason === 'invalid_telegram' || reason === 'reopen';
     const close = reopen && typeof telegram?.close === 'function';
-    const extra = failed && (!reopen || close);
+    const extra = !reopen || close;
     return `<section class="screen draw draw-connection">
-      ${raffleBanner('Тест · realme', failed ? 'Не удалось<br>проверить<br>заявку' : 'Твоя<br>заявка')}
-      <div class="card ticket draw-status" role="${failed ? 'alert' : 'status'}">
-        <h2>${reopen ? 'Открой квест заново' : failed ? 'Нет связи с сервером' : 'Проверяем данные'}</h2>
-        <p>${failed ? describe(reason) : 'Получаем твой ID и проверяем, есть ли уже заявка.'}</p>
+      ${raffleBanner('Тест · realme', 'Не удалось<br>проверить<br>заявку')}
+      <div class="card ticket draw-status" role="alert">
+        <h2>${reopen ? 'Открой квест заново' : 'Нет связи с сервером'}</h2>
+        <p>${describe(reason)}</p>
       </div>
       ${close ? button('Закрыть квест', 'draw-close') : extra ? button('Повторить попытку', 'draw-retry') : ''}
       ${button('На главную', 'draw-home', extra ? 'ghost demo-alt' : 'primary')}
@@ -373,7 +377,6 @@ function createTelegramRaffle() {
   }
 
   function home() {
-    cancel();
     go('welcome');
   }
   function action(name) {
@@ -393,12 +396,14 @@ function createTelegramRaffle() {
     return true;
   }
   const views = {
-    drawLoading:() => connection(false), drawError:() => connection(true),
+    drawError,
     entry:() => ui.views.entry(), registered:() => ui.views.registered(), winners:() => ui.views.winners()
   };
   return {
     views, action,
     afterRender() {
+      // Navigation replaced the source screen. A late reply must not reopen it.
+      cancel();
       const secondary = app.querySelector('.demo-alt');
       if (screen === 'drawError' && secondary) app.querySelector('.primary-dock').append(secondary);
       else ui?.afterRender();
