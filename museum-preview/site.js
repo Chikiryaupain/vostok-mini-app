@@ -42,7 +42,7 @@ function startWind() {
   if (breeze.length) return;
   const duration = 18000;
   for (const piece of art.querySelectorAll('[data-wind]')) {
-    const [lag, turn, bend, lift, spread] = piece.dataset.wind.split(' ').map(Number);
+    const [lag, turn, bend, lift, spread, tucked = 0] = piece.dataset.wind.split(' ').map(Number);
     const travel = parseFloat(piece.style.left) / 100;
     const phase = 2 * Math.PI * (lag + travel * 1.2) / 18;
     const frames = Array.from({length: 145}, (_, i) => {
@@ -52,9 +52,12 @@ function startWind() {
       const strength = u * u * (3 - 2 * u);
       const gust = strength * (.59 * Math.sin(3*t) + .27 * Math.sin(5*t + 1.4) + .14 * Math.sin(8*t - .4));
       const drift = strength * (.68 * Math.sin(3*t - .6) + .32 * Math.sin(4*t + .9));
-      const angle = turn * gust;
-      const flex = bend * (.75 * gust + .25 * drift);
-      const rise = lift * drift;
+      // A strand tucked behind cloth can swing inward from its painted edge.
+      // Moving it outward would expose the straight cut along the garment.
+      const sway = tucked ? (strength + gust) / 2 : gust;
+      const angle = turn * sway;
+      const flex = bend * (tucked ? sway : .75 * gust + .25 * drift);
+      const rise = lift * (tucked ? (strength + drift) / 2 : drift);
       const open = 1 + spread * (.55 * strength + .45 * gust) / 100;
       return {transform: `rotate(${angle}deg) skew(${flex}deg,${rise}deg) scaleX(${open})`};
     });
