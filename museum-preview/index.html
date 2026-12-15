@@ -6,16 +6,22 @@
   <meta name="theme-color" content="#4b7189">
   <title>Arknights: Endfield × Музей космонавтики</title>
   <meta name="description" content="Квест «Операция Восток», программа встреч, лекции и мерч коллаборации Arknights: Endfield и Музея космонавтики.">
-  <link rel="preload" href="assets/hero/backdrop.webp" as="image">
-  <link rel="stylesheet" href="styles.css?v=pose1">
-  <script>document.documentElement.classList.add('intro');</script>
-  <script defer src="portrait.js?v=pose3"></script>
-  <script defer src="site.js?v=pose2"></script>
+  <link rel="preload" href="assets/hero/backdrop-preview.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/hero/paper.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/figma/imgRectangle32.svg" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/figma/imgVector8.svg" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/figma/imgStar1.svg" as="image" fetchpriority="high">
+  <link rel="preload" href="assets/quest-screen-preview.webp" as="image" media="(max-width: 900px)" fetchpriority="high">
+  <link rel="preload" as="image" imagesrcset="assets/hero/backdrop-960.webp 960w, assets/hero/backdrop-1440.webp 1440w, assets/hero/backdrop.webp 2400w" imagesizes="(max-width: 900px) 100vw, 2400px" fetchpriority="high">
+  <link rel="stylesheet" href="styles.css?v=mobile1">
+  <script>document.documentElement.classList.add('intro');if('IntersectionObserver' in window)document.documentElement.classList.add('defer-decor');</script>
+  <script defer fetchpriority="high" src="portrait.js?v=mobile1"></script>
+  <script defer fetchpriority="high" src="site.js?v=mobile1"></script>
 </head>
 <body>
   <header>
     <a class="brand" href="#poster" aria-label="Повторить анимацию афиши Arknights: Endfield и Музея космонавтики" title="Повторить анимацию">
-      <img src="assets/figma/imgEnHorizontalWhite1.webp" alt=""><img src="assets/figma/imgVector.svg" alt=""><span><img src="assets/figma/imgLogoWhiteBackground021.webp" alt=""></span>
+      <img src="assets/figma/imgEnHorizontalWhite1.webp" fetchpriority="high" alt=""><img src="assets/figma/imgVector.svg" fetchpriority="high" alt=""><span><img src="assets/figma/imgLogoWhiteBackground021.webp" fetchpriority="high" alt=""></span>
     </a>
     <a class="header-button" href="#schedule">Зарегистрироваться</a>
   </header>
@@ -23,76 +29,78 @@
     <section id="poster" aria-labelledby="main-title">
       <h1 class="sr" id="main-title">Arknights: Endfield × Музей космонавтики</h1>
       <div class="art" role="img" aria-label="Ивонна, Пограничник, Перлика и Варфарин на афише коллаборации">
-        <img class="backdrop" src="assets/hero/backdrop.webp" width="2400" height="1350" fetchpriority="high" alt="">
+        <img class="backdrop" src="assets/hero/backdrop.webp"
+             srcset="assets/hero/backdrop-960.webp 960w, assets/hero/backdrop-1440.webp 1440w, assets/hero/backdrop.webp 2400w"
+             sizes="(max-width: 900px) 100vw, 2400px" width="2400" height="1350" fetchpriority="high" alt="">
         <div class="person yvonne">
           <div class="rig">
-            <img src="assets/hero/parts/yvonne-ponytail-right.webp" width="291" height="516" alt="" data-part="ponytail-right" data-wind="0.04 3.34 -0.46 1.81 0" style="left:31.125%;top:34.59259%;width:12.125%;transform-origin:9.27835% 1.74419%">
-            <img src="assets/hero/parts/yvonne-ponytail-left.webp?v=motion5" width="189" height="382" alt="" data-part="ponytail-left" data-wind="0.48 -1.1 3.55 1.42 1 1" style="left:9.125%;top:38.44444%;width:7.875%;transform-origin:95.7672% 10.20942%">
-            <img src="assets/hero/parts/yvonne-jacket.webp?v=motion5" width="159" height="377" alt="" data-part="jacket" data-wind="0.76 0.19 -0.51 1.07 3.95" style="left:11.125%;top:41.33333%;width:6.625%;transform-origin:98.11321% 0.79576%">
-            <img src="assets/hero/parts/yvonne-body.webp?v=motion5" width="623" height="831" alt="" data-part="body" style="left:15.375%;top:14.22222%;width:25.95833%;transform-origin:32.9053% 53.91095%">
+            <img src="assets/hero/parts/yvonne-ponytail-right.webp" fetchpriority="high" width="291" height="516" alt="" data-part="ponytail-right" data-wind="0.04 3.34 -0.46 1.81 0" style="left:31.125%;top:34.59259%;width:12.125%;transform-origin:9.27835% 1.74419%">
+            <img src="assets/hero/parts/yvonne-ponytail-left.webp?v=motion5" fetchpriority="high" width="189" height="382" alt="" data-part="ponytail-left" data-wind="0.48 -1.1 3.55 1.42 1 1" style="left:9.125%;top:38.44444%;width:7.875%;transform-origin:95.7672% 10.20942%">
+            <img src="assets/hero/parts/yvonne-jacket.webp?v=motion5" fetchpriority="high" width="159" height="377" alt="" data-part="jacket" data-wind="0.76 0.19 -0.51 1.07 3.95" style="left:11.125%;top:41.33333%;width:6.625%;transform-origin:98.11321% 0.79576%">
+            <img src="assets/hero/parts/yvonne-body.webp?v=motion5" fetchpriority="high" width="623" height="831" alt="" data-part="body" style="left:15.375%;top:14.22222%;width:25.95833%;transform-origin:32.9053% 53.91095%">
             <div class="eyelids" style="left:21.91667%;top:29.62963%">
-              <img src="assets/hero/yvonne-eyelids.webp" width="364" height="1408" alt="">
+              <img src="assets/hero/yvonne-eyelids.webp" fetchpriority="high" width="364" height="1408" alt="">
             </div>
-            <img src="assets/hero/parts/yvonne-loose-strand.webp" width="78" height="90" alt="" data-part="loose-strand" data-wind="0.26 10.03 -3.04 0 0" style="left:33.29167%;top:32.37037%;width:3.25%;transform-origin:7.69231% 13.33333%">
-            <img src="assets/hero/parts/yvonne-fringe.webp?v=motion5" width="258" height="263" alt="" data-part="fringe" data-wind="0.24 0.44 -0.46 0.11 0" style="left:21.75%;top:21.7037%;width:10.75%;transform-origin:50.3876% 21.673%">
-            <img src="assets/hero/parts/yvonne-sleeve-hand.webp" width="264" height="175" alt="" data-part="sleeve-hand" style="left:13.70833%;top:24.96296%;width:11%;transform-origin:80.68182% 46.85714%">
+            <img src="assets/hero/parts/yvonne-loose-strand.webp" fetchpriority="high" width="78" height="90" alt="" data-part="loose-strand" data-wind="0.26 10.03 -3.04 0 0" style="left:33.29167%;top:32.37037%;width:3.25%;transform-origin:7.69231% 13.33333%">
+            <img src="assets/hero/parts/yvonne-fringe.webp?v=motion5" fetchpriority="high" width="258" height="263" alt="" data-part="fringe" data-wind="0.24 0.44 -0.46 0.11 0" style="left:21.75%;top:21.7037%;width:10.75%;transform-origin:50.3876% 21.673%">
+            <img src="assets/hero/parts/yvonne-sleeve-hand.webp" fetchpriority="high" width="264" height="175" alt="" data-part="sleeve-hand" style="left:13.70833%;top:24.96296%;width:11%;transform-origin:80.68182% 46.85714%">
           </div>
         </div>
         <div class="person warfarin">
           <div class="rig">
-            <img src="assets/hero/parts/warfarin-back-hair.webp" width="476" height="382" alt="" data-part="back-hair" data-wind="0.15 2.25 -1.8 0 0" style="left:61.66667%;top:47.48148%;width:19.83333%;transform-origin:49.57983% 3.40314%">
-            <img src="assets/hero/parts/warfarin-skirt.webp" width="635" height="311" alt="" data-part="skirt" data-wind="0.49 0 3.71 0 0" style="left:67.625%;top:52.74074%;width:26.45833%;transform-origin:40.31496% 0%">
-            <img src="assets/hero/parts/warfarin-bodice.webp" width="356" height="268" alt="" data-part="bodice" style="left:71.20833%;top:33.11111%;width:14.83333%;transform-origin:29.77528% 103.35821%">
-            <img src="assets/hero/parts/warfarin-hand.webp" width="61" height="102" alt="" data-part="hand" data-wind="0.8 0.85 0 0 0" style="left:80.41667%;top:31.11111%;width:2.54167%;transform-origin:49.18033% 81.37255%">
-            <img src="assets/hero/parts/warfarin-strap.webp" width="104" height="290" alt="" data-part="strap" data-wind="0.4085 0 1.795 0 0" style="left:74.41667%;top:41.7037%;width:4.33333%;transform-origin:94.23077% 0.68966%">
-            <img src="assets/hero/parts/warfarin-lace.webp" width="428" height="534" alt="" data-part="lace" data-wind="0.65 0.57 0 0.16 0" style="left:63.375%;top:36.22222%;width:17.83333%;transform-origin:46.96262% 6.36704%">
-            <img src="assets/hero/parts/warfarin-head.webp" width="526" height="657" alt="" data-part="head" data-cut="top" style="left:68.125%;top:15.7037%;width:21.91667%;transform-origin:34.03042% 37.89954%">
-            <img src="assets/hero/parts/warfarin-head.webp" width="526" height="657" alt="" data-part="clasp" data-cut="bottom" data-wind="0.484 0 3.71 0 0" style="left:68.125%;top:15.7037%;width:21.91667%;transform-origin:46.38783% 76.10350%">
+            <img src="assets/hero/parts/warfarin-back-hair.webp" fetchpriority="high" width="476" height="382" alt="" data-part="back-hair" data-wind="0.15 2.25 -1.8 0 0" style="left:61.66667%;top:47.48148%;width:19.83333%;transform-origin:49.57983% 3.40314%">
+            <img src="assets/hero/parts/warfarin-skirt.webp" fetchpriority="high" width="635" height="311" alt="" data-part="skirt" data-wind="0.49 0 3.71 0 0" style="left:67.625%;top:52.74074%;width:26.45833%;transform-origin:40.31496% 0%">
+            <img src="assets/hero/parts/warfarin-bodice.webp" fetchpriority="high" width="356" height="268" alt="" data-part="bodice" style="left:71.20833%;top:33.11111%;width:14.83333%;transform-origin:29.77528% 103.35821%">
+            <img src="assets/hero/parts/warfarin-hand.webp" fetchpriority="high" width="61" height="102" alt="" data-part="hand" data-wind="0.8 0.85 0 0 0" style="left:80.41667%;top:31.11111%;width:2.54167%;transform-origin:49.18033% 81.37255%">
+            <img src="assets/hero/parts/warfarin-strap.webp" fetchpriority="high" width="104" height="290" alt="" data-part="strap" data-wind="0.4085 0 1.795 0 0" style="left:74.41667%;top:41.7037%;width:4.33333%;transform-origin:94.23077% 0.68966%">
+            <img src="assets/hero/parts/warfarin-lace.webp" fetchpriority="high" width="428" height="534" alt="" data-part="lace" data-wind="0.65 0.57 0 0.16 0" style="left:63.375%;top:36.22222%;width:17.83333%;transform-origin:46.96262% 6.36704%">
+            <img src="assets/hero/parts/warfarin-head.webp" fetchpriority="high" width="526" height="657" alt="" data-part="head" data-cut="top" style="left:68.125%;top:15.7037%;width:21.91667%;transform-origin:34.03042% 37.89954%">
+            <img src="assets/hero/parts/warfarin-head.webp" fetchpriority="high" width="526" height="657" alt="" data-part="clasp" data-cut="bottom" data-wind="0.484 0 3.71 0 0" style="left:68.125%;top:15.7037%;width:21.91667%;transform-origin:46.38783% 76.10350%">
             <div class="eyelids" style="left:73.375%;top:26.66667%">
-              <img src="assets/hero/warfarin-eyelids.webp" width="364" height="1408" alt="">
+              <img src="assets/hero/warfarin-eyelids.webp" fetchpriority="high" width="364" height="1408" alt="">
             </div>
-            <img src="assets/hero/parts/warfarin-silver-lock.webp" width="51" height="146" alt="" data-part="silver-lock" data-wind="0.58 0 4.07 0 0" style="left:79.04167%;top:35.7037%;width:2.125%;transform-origin:-7.84314% 0%">
-            <img src="assets/hero/parts/warfarin-earring-l.webp" width="23" height="54" alt="" data-part="earring-l" data-wind="0.66 6.4 0 0 0" style="left:73.04167%;top:30.14815%;width:0.95833%;transform-origin:39.13043% 12.96296%">
-            <img src="assets/hero/parts/warfarin-earring-r.webp" width="19" height="39" alt="" data-part="earring-r" data-wind="0.75 6.8 0 0 0" style="left:78%;top:33.92593%;width:0.79167%;transform-origin:52.63158% 12.82051%">
-            <img src="assets/hero/parts/warfarin-chain.webp" width="100" height="71" alt="" data-part="chain" style="left:73.75%;top:36.88889%;width:4.16667%;transform-origin:60% 32.39437%">
-            <img src="assets/hero/parts/warfarin-star.webp" width="127" height="167" alt="" data-part="star" style="left:71.375%;top:20.14815%;width:5.29167%;transform-origin:48.0315% 44.31138%">
+            <img src="assets/hero/parts/warfarin-silver-lock.webp" fetchpriority="high" width="51" height="146" alt="" data-part="silver-lock" data-wind="0.58 0 4.07 0 0" style="left:79.04167%;top:35.7037%;width:2.125%;transform-origin:-7.84314% 0%">
+            <img src="assets/hero/parts/warfarin-earring-l.webp" fetchpriority="high" width="23" height="54" alt="" data-part="earring-l" data-wind="0.66 6.4 0 0 0" style="left:73.04167%;top:30.14815%;width:0.95833%;transform-origin:39.13043% 12.96296%">
+            <img src="assets/hero/parts/warfarin-earring-r.webp" fetchpriority="high" width="19" height="39" alt="" data-part="earring-r" data-wind="0.75 6.8 0 0 0" style="left:78%;top:33.92593%;width:0.79167%;transform-origin:52.63158% 12.82051%">
+            <img src="assets/hero/parts/warfarin-chain.webp" fetchpriority="high" width="100" height="71" alt="" data-part="chain" style="left:73.75%;top:36.88889%;width:4.16667%;transform-origin:60% 32.39437%">
+            <img src="assets/hero/parts/warfarin-star.webp" fetchpriority="high" width="127" height="167" alt="" data-part="star" style="left:71.375%;top:20.14815%;width:5.29167%;transform-origin:48.0315% 44.31138%">
           </div>
         </div>
         <div class="person guard">
           <div class="rig">
-            <img src="assets/hero/parts/guard-back-hair.webp" width="94" height="185" alt="" data-part="back-hair" style="left:52.5%;top:29.03704%;width:3.91667%;transform-origin:6.38298% 4.32432%">
-            <img src="assets/hero/parts/guard-coat.webp" width="751" height="1006" alt="" data-part="coat" style="left:31.45833%;top:1.25926%;width:31.29167%;transform-origin:39.94674% 72.46521%">
-            <img src="assets/hero/parts/guard-coat-edge.webp" width="72" height="302" alt="" data-part="coat-edge" data-wind="0.85 0 -1.71 0 0" style="left:32.20833%;top:43.92593%;width:3%;transform-origin:95.83333% 0.33113%">
-            <img src="assets/hero/parts/guard-left-lock.webp" width="85" height="162" alt="" data-part="left-lock" style="left:38.20833%;top:16.81481%;width:3.54167%;transform-origin:65.88235% 14.19753%">
-            <img src="assets/hero/parts/guard-head.webp" width="299" height="358" alt="" data-part="head" style="left:36.91667%;top:0%;width:12.45833%;transform-origin:45.48495% 72.34637%">
+            <img src="assets/hero/parts/guard-back-hair.webp" fetchpriority="high" width="94" height="185" alt="" data-part="back-hair" style="left:52.5%;top:29.03704%;width:3.91667%;transform-origin:6.38298% 4.32432%">
+            <img src="assets/hero/parts/guard-coat.webp" fetchpriority="high" width="751" height="1006" alt="" data-part="coat" style="left:31.45833%;top:1.25926%;width:31.29167%;transform-origin:39.94674% 72.46521%">
+            <img src="assets/hero/parts/guard-coat-edge.webp" fetchpriority="high" width="72" height="302" alt="" data-part="coat-edge" data-wind="0.85 0 -1.71 0 0" style="left:32.20833%;top:43.92593%;width:3%;transform-origin:95.83333% 0.33113%">
+            <img src="assets/hero/parts/guard-left-lock.webp" fetchpriority="high" width="85" height="162" alt="" data-part="left-lock" style="left:38.20833%;top:16.81481%;width:3.54167%;transform-origin:65.88235% 14.19753%">
+            <img src="assets/hero/parts/guard-head.webp" fetchpriority="high" width="299" height="358" alt="" data-part="head" style="left:36.91667%;top:0%;width:12.45833%;transform-origin:45.48495% 72.34637%">
             <div class="eyelids" style="left:37.91667%;top:10.37037%">
-              <img src="assets/hero/guard-eyelids.webp" width="364" height="1408" alt="">
+              <img src="assets/hero/guard-eyelids.webp" fetchpriority="high" width="364" height="1408" alt="">
             </div>
-            <img src="assets/hero/parts/guard-long-lock.webp" width="177" height="200" alt="" data-part="long-lock" style="left:41.95833%;top:23.48148%;width:7.375%;transform-origin:33.89831% 0%">
-            <img src="assets/hero/parts/guard-belt.webp" width="609" height="305" alt="" data-part="belt" style="left:32.75%;top:53.18519%;width:25.375%;transform-origin:46.96223% 5.90164%">
-            <img src="assets/hero/parts/guard-shoulder.webp" width="57" height="43" alt="" data-part="shoulder" style="left:37.375%;top:23.62963%;width:2.375%;transform-origin:45.61404% 51.16279%">
-            <img src="assets/hero/parts/guard-drape.webp" width="126" height="279" alt="" data-part="drape" data-wind="0.54 -0.78 0 0 0" style="left:50.58333%;top:24.66667%;width:5.25%;transform-origin:4.7619% 7.8853%">
-            <img src="assets/hero/parts/guard-epaulet.webp" width="69" height="107" alt="" data-part="epaulet" style="left:34.5%;top:25.48148%;width:2.875%;transform-origin:65.21739% 16.82243%">
+            <img src="assets/hero/parts/guard-long-lock.webp" fetchpriority="high" width="177" height="200" alt="" data-part="long-lock" style="left:41.95833%;top:23.48148%;width:7.375%;transform-origin:33.89831% 0%">
+            <img src="assets/hero/parts/guard-belt.webp" fetchpriority="high" width="609" height="305" alt="" data-part="belt" style="left:32.75%;top:53.18519%;width:25.375%;transform-origin:46.96223% 5.90164%">
+            <img src="assets/hero/parts/guard-shoulder.webp" fetchpriority="high" width="57" height="43" alt="" data-part="shoulder" style="left:37.375%;top:23.62963%;width:2.375%;transform-origin:45.61404% 51.16279%">
+            <img src="assets/hero/parts/guard-drape.webp" fetchpriority="high" width="126" height="279" alt="" data-part="drape" data-wind="0.54 -0.78 0 0 0" style="left:50.58333%;top:24.66667%;width:5.25%;transform-origin:4.7619% 7.8853%">
+            <img src="assets/hero/parts/guard-epaulet.webp" fetchpriority="high" width="69" height="107" alt="" data-part="epaulet" style="left:34.5%;top:25.48148%;width:2.875%;transform-origin:65.21739% 16.82243%">
           </div>
         </div>
         <div class="person perlica">
           <div class="rig">
-            <img src="assets/hero/parts/perlica-blouse.webp" width="416" height="558" alt="" data-part="blouse" data-fabric="0.23 -0.51 0.07 0 0" style="left:51.95833%;top:34.44444%;width:17.33333%;transform-origin:47.83654% 3.76344%">
-            <img src="assets/hero/parts/perlica-hair.webp" width="165" height="283" alt="" data-part="hair" style="left:49.58333%;top:31.18519%;width:6.875%;transform-origin:86.06061% 0%">
-            <img src="assets/hero/parts/perlica-head.webp" width="379" height="440" alt="" data-part="head" style="left:49.54167%;top:16.07407%;width:15.79167%;transform-origin:66.49077% 56.36364%">
+            <img src="assets/hero/parts/perlica-blouse.webp" fetchpriority="high" width="416" height="558" alt="" data-part="blouse" data-fabric="0.23 -0.51 0.07 0 0" style="left:51.95833%;top:34.44444%;width:17.33333%;transform-origin:47.83654% 3.76344%">
+            <img src="assets/hero/parts/perlica-hair.webp" fetchpriority="high" width="165" height="283" alt="" data-part="hair" style="left:49.58333%;top:31.18519%;width:6.875%;transform-origin:86.06061% 0%">
+            <img src="assets/hero/parts/perlica-head.webp" fetchpriority="high" width="379" height="440" alt="" data-part="head" style="left:49.54167%;top:16.07407%;width:15.79167%;transform-origin:66.49077% 56.36364%">
             <div class="eyelids" style="left:56.125%;top:27.03704%">
-              <img src="assets/hero/perlica-eyelids.webp" width="364" height="1408" alt="">
+              <img src="assets/hero/perlica-eyelids.webp" fetchpriority="high" width="364" height="1408" alt="">
             </div>
-            <img src="assets/hero/parts/perlica-fringe.webp" width="211" height="230" alt="" data-part="fringe" style="left:53.625%;top:30.07407%;width:8.79167%;transform-origin:36.49289% 6.95652%">
+            <img src="assets/hero/parts/perlica-fringe.webp" fetchpriority="high" width="211" height="230" alt="" data-part="fringe" style="left:53.625%;top:30.07407%;width:8.79167%;transform-origin:36.49289% 6.95652%">
           </div>
         </div>
-        <img class="paper" src="assets/hero/paper.webp" width="2400" height="567" alt="" style="left:0%;top:58%;width:100%;--order:0">
-        <img class="nameplate yvonne" src="assets/hero/yvonne-name.webp" width="278" height="169" alt="" style="left:11.4167%;top:56.6667%;width:11.5833%;--order:0">
-        <img class="nameplate perlica" src="assets/hero/perlica-name.webp" width="287" height="166" alt="" style="left:50.1667%;top:55.1852%;width:11.9583%;--order:2">
-        <img class="nameplate guard" src="assets/hero/guard-name.webp" width="353" height="173" alt="" style="left:29.5833%;top:44.6667%;width:14.7083%;--order:1">
-        <img class="nameplate warfarin" src="assets/hero/warfarin-name.webp" width="307" height="172" alt="" style="left:76.2917%;top:55.6296%;width:12.7917%;--order:3">
-        <img class="keyvisual" src="assets/hero/keyvisual.webp" width="2400" height="1350" alt="">
-        <div class="lockup"><img src="assets/figma/imgEnVerticalBlack1.webp" alt=""><span><img src="assets/figma/imgVector29.svg" alt=""><img src="assets/figma/imgVector30.svg" alt=""></span><img src="assets/figma/img3.webp" alt=""></div>
+        <img class="paper" fetchpriority="high" src="assets/hero/paper.webp" width="2400" height="567" alt="" style="left:0%;top:58%;width:100%;--order:0">
+        <img class="nameplate yvonne" fetchpriority="high" src="assets/hero/yvonne-name.webp" width="278" height="169" alt="" style="left:11.4167%;top:56.6667%;width:11.5833%;--order:0">
+        <img class="nameplate perlica" fetchpriority="high" src="assets/hero/perlica-name.webp" width="287" height="166" alt="" style="left:50.1667%;top:55.1852%;width:11.9583%;--order:2">
+        <img class="nameplate guard" fetchpriority="high" src="assets/hero/guard-name.webp" width="353" height="173" alt="" style="left:29.5833%;top:44.6667%;width:14.7083%;--order:1">
+        <img class="nameplate warfarin" fetchpriority="high" src="assets/hero/warfarin-name.webp" width="307" height="172" alt="" style="left:76.2917%;top:55.6296%;width:12.7917%;--order:3">
+        <div class="keyvisual" aria-hidden="true"></div>
+        <div class="lockup"><img fetchpriority="high" src="assets/figma/imgEnVerticalBlack1.webp" alt=""><span><img fetchpriority="high" src="assets/figma/imgVector29.svg" alt=""><img fetchpriority="high" src="assets/figma/imgVector30.svg" alt=""></span><img fetchpriority="high" src="assets/figma/img3.webp" alt=""></div>
       </div>
       <div class="dates" aria-label="23 и 24 января">
         <span><img src="assets/figma/imgVector8.svg" alt=""><img src="assets/figma/imgVector8.svg" alt=""><img src="assets/figma/imgVector8.svg" alt=""><img src="assets/figma/imgVector8.svg" alt=""></span>
@@ -103,16 +111,18 @@
     <section class="quest" id="quest" aria-labelledby="quest-title">
       <h2 id="quest-title">Мы подготовили для тебя <br>квест прямо в телефоне</h2>
       <a class="device" href="https://chikiryaupain.github.io/vostok-mini-app/" target="_blank" rel="noopener" aria-label="Открыть квест «Операция Восток»">
-        <img src="assets/quest-screen.webp" width="780" height="1688" alt="Стартовый экран квеста с Ивонной">
+        <img src="assets/quest-screen.webp" fetchpriority="low" decoding="async"
+             srcset="assets/quest-screen-440.webp 440w, assets/quest-screen-660.webp 660w, assets/quest-screen.webp 780w"
+             sizes="(max-width: 900px) 216px, 780px" width="780" height="1688" alt="Стартовый экран квеста с Ивонной">
       </a>
       <div class="steps">
-        <article><div><img src="assets/figma/imgRectangle22.webp" alt="Телефон в музее"></div>
+        <article><div><img loading="lazy" decoding="async" fetchpriority="low" width="580" height="580" src="assets/figma/imgRectangle22.webp" alt="Телефон в музее"></div>
           <h3>Открывай квест</h3><p>Сканируй QR-код на входе в музее и запускай мини-приложение «Операция Восток».</p>
         </article>
-        <article><div><img src="assets/figma/imgRectangle23.webp" alt="Экспонаты музея"></div>
+        <article><div><img loading="lazy" decoding="async" fetchpriority="low" width="660" height="497" src="assets/figma/imgRectangle23.webp" alt="Экспонаты музея"></div>
           <h3>Проходи задания</h3><p>Ищи экспонаты по силуэтам на карте и отвечай на вопросы операторов! Каждый верный ответ разгоняет туман и открывает деталь для ракеты.</p>
         </article>
-        <article><div class="gifts"><img class="flare" src="assets/figma/imgBg.webp" alt=""><img class="giveaway" src="assets/figma/imgImage49.webp" alt="Смартфоны realme"></div>
+        <article><div class="gifts"><img loading="lazy" decoding="async" fetchpriority="low" width="1300" height="931" class="flare" src="assets/figma/imgBg.webp" alt=""><img loading="lazy" decoding="async" fetchpriority="low" width="1840" height="623" class="giveaway" src="assets/figma/imgImage49.webp" alt="Смартфоны realme"></div>
           <h3>Получай призы</h3><p>Собери ракету и запусти её в ЦУП. За прохождение получи мерч коллаборации, бонусы в Arknights: Endfield и шанс выиграть смартфон от технического партнера Realme.</p>
         </article>
       </div>
@@ -131,7 +141,7 @@
         <button type="button" aria-expanded="true" aria-controls="agenda" data-day="2"><time>15.12.2026</time><i>.............................</i> День 2</button>
       </div>
       <div class="program" id="agenda">
-        <div class="monument" aria-hidden="true"><div><img src="assets/figma/imgImage.webp" alt=""></div><pre>                                                                                                     #    .
+        <div class="monument" aria-hidden="true"><div><img loading="lazy" decoding="async" fetchpriority="low" width="1850" height="1041" src="assets/figma/imgImage.webp" alt=""></div><pre>                                                                                                     #    .
                                                                                                        .   #-
                                                                                                       # :-..
                                                                                                       -.+= #
@@ -200,7 +210,7 @@
         #.. .#.::::-----=-==+=++++**###*#############*****######*##***###*#####*###**##***####+ . ..
    -   :*+***###**###**#**#*****####*#*########**###*#****###########**#**######***#**#**#####= # :
   #    :#*#**#####***************##***######*###****####*###*####%##****##**#####**#####**##*#:# - :
-     : -#*#######**##************###**#########******#*#**#****#####*#*#***##**#########******#   -</pre><span><img src="assets/figma/imgPukhlikRender.webp" alt=""></span></div>
+     : -#*#######**##************###**#########******#*#**#****#####*#*#***##**#########******#   -</pre><span><img loading="lazy" decoding="async" fetchpriority="low" width="3514" height="838" src="assets/figma/imgPukhlikRender.webp" alt=""></span></div>
         <div class="events">
           <article class="event">
             <h3>Квест <span>[ 001 ]</span></h3>
@@ -238,7 +248,7 @@
       <div class="speaker-row" aria-live="polite">
         <article class="speaker">
           <div class="speaker-grid">
-            <div class="photo"><img src="assets/figma/imgRectangle51.webp" alt="Илья Иванов"></div>
+            <div class="photo"><img loading="lazy" decoding="async" fetchpriority="low" width="960" height="960" src="assets/figma/imgRectangle51.webp" alt="Илья Иванов"></div>
             <div class="lecture"><span>Лекция　[ 01 ]</span><h3>Первопроходцы: как игры учат исследовать космос</h3></div>
             <div class="bio"><p>Илья<br>Иванов</p><small>Блогер, стример и просто звёздный Первопроходец!</small><div class="serial" aria-hidden="true">[MK............................17.088.236]<br>[MK............................17.088.236]</div></div>
             <div class="info"><span>Время</span><b>13:00 — 13:40</b><span>Где</span><p>Лекторий, зал «Утро космической эры»</p></div>
@@ -246,7 +256,7 @@
         </article>
         <article class="speaker">
           <div class="speaker-grid">
-            <div class="photo"><img src="assets/figma/imgRectangle41.webp" alt="Андрей Воронцов"></div>
+            <div class="photo"><img loading="lazy" decoding="async" fetchpriority="low" width="960" height="960" src="assets/figma/imgRectangle41.webp" alt="Андрей Воронцов"></div>
             <div class="lecture"><span>Лекция　[ 02 ]</span><h3>Как прожить полгода на орбите: от МКС до Талоса-II</h3></div>
             <div class="bio"><p>Андрей<br>Воронцов</p><small>Инженер систем жизнеобеспечения МКС</small><div class="serial" aria-hidden="true">[MK............................17.088.236]<br>[MK............................17.088.236]</div></div>
             <div class="info"><span>Время</span><b>15:00 — 15:40</b><span>Где</span><p>Лекторий</p></div>
@@ -257,19 +267,19 @@
     <section class="merch striped" aria-labelledby="merch-title">
       <div class="section-title"><h2 id="merch-title">Мерч коллаборация</h2><span aria-hidden="true">............................003</span></div>
       <div class="products">
-        <button type="button" aria-label="Увеличить фото — Брелок с подвесками" aria-haspopup="dialog"><img src="assets/figma/imgRectangle37.webp" alt="Брелок с подвесками"></button>
-        <button type="button" aria-label="Увеличить фото — Куртка" aria-haspopup="dialog"><img src="assets/figma/imgRectangle36.webp" alt="Куртка"></button>
-        <button type="button" aria-label="Увеличить фото — Ремешок для телефона" aria-haspopup="dialog"><img src="assets/figma/imgRectangle35.webp" alt="Ремешок для телефона"></button>
-        <button type="button" aria-label="Увеличить фото — Конструктор Пухлик" aria-haspopup="dialog"><img src="assets/figma/imgRectangle34.webp" alt="Конструктор Пухлик"></button>
+        <button type="button" aria-label="Увеличить фото — Брелок с подвесками" aria-haspopup="dialog"><img loading="lazy" decoding="async" fetchpriority="low" width="650" height="871" src="assets/figma/imgRectangle37.webp" alt="Брелок с подвесками"></button>
+        <button type="button" aria-label="Увеличить фото — Куртка" aria-haspopup="dialog"><img loading="lazy" decoding="async" fetchpriority="low" width="808" height="950" src="assets/figma/imgRectangle36.webp" alt="Куртка"></button>
+        <button type="button" aria-label="Увеличить фото — Ремешок для телефона" aria-haspopup="dialog"><img loading="lazy" decoding="async" fetchpriority="low" width="620" height="930" src="assets/figma/imgRectangle35.webp" alt="Ремешок для телефона"></button>
+        <button type="button" aria-label="Увеличить фото — Конструктор Пухлик" aria-haspopup="dialog"><img loading="lazy" decoding="async" fetchpriority="low" width="950" height="950" src="assets/figma/imgRectangle34.webp" alt="Конструктор Пухлик"></button>
       </div>
       <div class="serial" aria-hidden="true">[MK............................17.088.236]<br>[MK............................17.088.236]</div>
     </section>
     <section class="join" aria-labelledby="join-title">
-      <h2 id="join-title">Присоединяйся</h2><img class="ship" src="assets/figma/imgShip.webp" alt="Космический корабль">
+      <h2 id="join-title">Присоединяйся</h2><img loading="lazy" decoding="async" fetchpriority="low" width="2197" height="1152" class="ship" src="assets/figma/imgShip.webp" alt="Космический корабль">
       <div><a href="https://endfield.gryphline.com/" target="_blank" rel="noopener">Скачать игру</a><a href="https://chikiryaupain.github.io/vostok-mini-app/" target="_blank" rel="noopener">Начать квест</a></div>
     </section>
     <section class="partner striped" aria-labelledby="partner-title">
-      <div class="ad"><img class="feature" src="assets/figma/imgRealme17Ultra.webp" alt="Смартфоны realme"><img class="model" src="assets/figma/imgRealme17Ultra1.svg" alt="realme 17 Ultra"></div>
+      <div class="ad"><img loading="lazy" decoding="async" fetchpriority="low" width="1850" height="1233" class="feature" src="assets/figma/imgRealme17Ultra.webp" alt="Смартфоны realme"><img class="model" src="assets/figma/imgRealme17Ultra1.svg" alt="realme 17 Ultra"></div>
       <div class="partner-copy">
         <img class="realme" src="assets/figma/imgGroup1.svg" alt="realme">
         <h2 id="partner-title">Технологичный партнер мероприятия</h2>

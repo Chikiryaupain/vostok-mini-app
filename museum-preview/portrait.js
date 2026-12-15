@@ -261,10 +261,12 @@ const portraitRig = (() => {
         const part=img.dataset.part||'eyes';
         const style=part==='eyes'?img.parentElement.style:img.style;
         const x=Math.round(parseFloat(style.left)*24), y=Math.round(parseFloat(style.top)*13.5);
-        const w=part==='eyes'?182:img.naturalWidth,h=part==='eyes'?88:img.naturalHeight;
+        // Full-resolution layer dimensions are in the markup even during download.
+        const w=part==='eyes'?182:Number(img.getAttribute('width'));
+        const h=part==='eyes'?88:Number(img.getAttribute('height'));
         const [px,py]=style.transformOrigin.split(' ').map(parseFloat);
         const mesh=grid(name,part,x,y,w,h,img.dataset.cut);
-        return {part,img,tex:texture(img), count:mesh.indices.length,
+        return {part,img,tex:null,count:mesh.indices.length,
           vbo:buffer(gl.ARRAY_BUFFER,mesh.vertices),ibo:buffer(gl.ELEMENT_ARRAY_BUFFER,mesh.indices),
           wind:(img.dataset.wind||img.dataset.fabric)?.split(' ').map(Number),
           pivot:part==='eyes'?[x,y]:[x+Math.round(px*w/100),y+Math.round(py*h/100)],
@@ -272,6 +274,12 @@ const portraitRig = (() => {
       });
       return {name,person,pieces};
     });
+    // The program and geometry can be prepared before the art is decoded.
+    function upload() {
+      for (const actor of actors) {
+        for (const piece of actor.pieces) piece.tex=texture(piece.img);
+      }
+    }
     function resize(){
       const pixels=Math.round(art.clientWidth*devicePixelRatio);
       const width=Math.max(16,Math.min(2400,pixels<=640 ? pixels*2 : pixels));
@@ -374,7 +382,7 @@ const portraitRig = (() => {
       elapsed=seconds;
       render(elapsed);
     }
-    return {play,sync,stop,seek,canvas};
+    return {upload,play,sync,stop,seek,canvas};
   }
 
   return {build,tracks,shineCues,breathAt};

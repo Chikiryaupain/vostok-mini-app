@@ -49,7 +49,7 @@ function preparePortrait() {
   try {
     portraitStage=portraitRig.build(art,eyeMotion,windAt);
     portraitStage?.canvas.addEventListener('webglcontextlost',()=>{
-      portraitStage.stop();
+      portraitStage?.stop();
       portraitStage=null;
       if(root.classList.contains('living')&&!root.classList.contains('play'))startWind();
     },{once:true});
@@ -130,8 +130,19 @@ function stopWind() {
 }
 
 function showStill() {
-  root.classList.remove('intro', 'play', 'living');
+  root.classList.remove('intro', 'play', 'living', 'delayed');
   stopWind();
+}
+
+async function decodeLayer(img) {
+  try {
+    await img.decode();
+  } catch (error) {
+    // Rotating the phone can cancel a pending srcset candidate. Wait for its
+    // replacement without abandoning the animation on a successful resize.
+    if (!img.srcset || (img.complete && !img.naturalWidth)) throw error;
+    await img.decode();
+  }
 }
 
 async function startIntro() {
@@ -140,13 +151,21 @@ async function startIntro() {
   root.classList.add('intro');
   stopWind();
   // Show the still while loading on a slow connection, without losing the pending intro.
-  const fallback = setTimeout(() => { if (id === startId) showStill(); }, 6000);
+  const fallback = setTimeout(() => { if (id === startId) root.classList.add('delayed'); }, 6000);
   try {
-    await Promise.all([...art.querySelectorAll('img:not(.keyvisual)')].map(img => img.decode()));
+    const decoded = Promise.all([...art.querySelectorAll('img')].map(decodeLayer));
+    preparePortrait();
+    await decoded;
     if (id !== startId) return;
     clearTimeout(fallback);
-    // Keep the separated parts on screen when the entrance finishes.
-    preparePortrait();
+    // Keep the native layer animation available if texture upload fails.
+    try {
+      portraitStage?.upload();
+    } catch {
+      portraitStage?.stop();
+      portraitStage=null;
+    }
+    root.classList.remove('delayed');
     root.classList.add('intro', 'living', 'play');
     portraitStage?.play(true);
     const entrance = art.getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations === 1);
@@ -167,6 +186,15 @@ document.querySelector('.brand').addEventListener('click', event => {
   startIntro();
 });
 if ('IntersectionObserver' in window) {
+  const decor = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('nearby');
+      decor.unobserve(entry.target);
+    }
+  }, {rootMargin:'700px 0px'});
+  document.querySelectorAll('.merch,.join').forEach(section => decor.observe(section));
+
   new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
     syncWind();
@@ -224,7 +252,9 @@ detail.addEventListener('click', e => {
 document.querySelectorAll('.products button').forEach(button => {
   button.addEventListener('click', () => {
     const photo = button.querySelector('img');
-    openDetail(photo.alt, photo.cloneNode());
+    const zoom = photo.cloneNode();
+    zoom.loading = 'eager';
+    openDetail(photo.alt, zoom);
   });
 });
 
