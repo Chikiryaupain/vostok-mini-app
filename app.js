@@ -13,8 +13,11 @@ document.documentElement.toggleAttribute('data-preview-motion', previewMotion);
 const total = quest.sectors.length;
 const route = [...quest.sectors, quest.reserve];
 const fresh = () => ({ started: false, opened: 0, pending: false, rewarded: false, finished: false });
-let progress = load();
-let screen = initialScreen();
+// The separate local review page never reads or advances a player's saved quest.
+const review = localPreview && window.rafflePreview;
+const raffle = review || (typeof createRafflePlaytest === 'function' ? createRafflePlaytest() : null);
+let progress = review ? review.completedQuest() : load();
+let screen = review ? review.start : initialScreen();
 let selected = Math.min(progress.opened, total - 1);
 let code = '';
 let codeScreenHeight = 0;
@@ -32,6 +35,7 @@ function load() {
       // The original eight-sector route already granted its prize.
       rewarded: saved.rewarded === true && saved.opened >= 8,
       finished: saved.finished === true,
+      demoEntered: saved.demoEntered === true && saved.rewarded === true && saved.opened >= 8,
     };
   } catch {
     return fresh();
@@ -39,6 +43,7 @@ function load() {
 }
 
 function save() {
+  if (review) return;
   try { localStorage.setItem(storageKey, JSON.stringify(progress)); } catch { /* Текущий сеанс продолжится в памяти. */ }
 }
 
@@ -60,11 +65,12 @@ const go = (next, focus = true) => {
 };
 
 function back() {
-  const prizes = app.querySelector('#prizes[open]');
+  const prizes = app.querySelector('#prizes[open], #draw-rules[open]');
   if (prizes) {
     prizes.close();
     return;
   }
+  if (raffle?.back()) return;
   switch (screen) {
     case 'briefing': go('welcome'); break;
     case 'instructions': go('briefing'); break;
@@ -369,14 +375,14 @@ const views = {
     <div class="hero">
       ${title('<span class="operation-label">Операция</span> «Восток»', 'display')}
       <div class="hero-portrait" aria-hidden="true"></div>
-      <button type="button" class="prize-badge" data-action="prizes" aria-haspopup="dialog" aria-controls="prizes">
+      <button type="button" class="prize-badge" data-action="prizes" ${raffle?.hasTicket() ? '' : 'aria-haspopup="dialog" aria-controls="prizes"'}>
         <span class="phones" aria-hidden="true"><img src="./assets/realme-17-ultra.png" width="3840" height="1300" alt=""></span>
-        <span class="prize-label">Получай призы</span>
+        <span class="prize-label">${raffle?.badge() || 'Получай призы'}</span>
       </button>
     </div>
     <div class="welcome-intro">
       <p>Исследуй музей,<br>ответь на вопросы Ивонны<br>и собери ракету к старту.</p>
-      ${progress.rewarded ? button('Принять участие', 'participate') :
+      ${progress.rewarded ? button(raffle ? 'Пройти ещё раз' : 'Принять участие', 'participate') :
         button(progress.started ? 'Продолжить квест' : 'Отправиться в путь', 'start')}
     </div>
     ${prizeDialog()}
@@ -416,6 +422,7 @@ const views = {
   mission: () => statusScreen('mission'),
   reward: () => statusScreen('reward'),
   assembly: assemblyScreen,
+  ...raffle?.views,
 };
 
 function bindShortWords(text) {
@@ -528,6 +535,7 @@ function render(animate = true) {
   </div>`;
   const primary = app.querySelector('.screen .button.primary');
   app.querySelector('.primary-dock').prepend(primary);
+  raffle?.afterRender();
   if (screen === 'map') updateMapSelection(selected);
   if (screen === 'map' && animate && progress.opened < total && !progress.pending && !navigator.connection?.saveData) {
     const photo = new Image();
@@ -634,6 +642,7 @@ function restart(firstScreen = 'welcome') {
 }
 
 function handleAction(action) {
+  if (raffle?.action(action)) return;
   if (action.startsWith('select:')) {
     updateMapSelection(Number(action.split(':')[1]), true);
     return;

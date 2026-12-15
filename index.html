@@ -7,7 +7,9 @@
   <title>Восток · Музей космонавтики × Endfield</title>
   <link rel="preload" as="image" type="image/webp" href="./assets/yvonne-cutout.webp">
   <link rel="preload" as="image" type="image/png" href="./assets/kv-blue.png">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'">
   <link rel="stylesheet" href="./styles.css?v=museum-playtest-6">
+  <link rel="stylesheet" href="./realme.css?v=raffle-test-1">
 </head>
 <body>
   <main id="app"></main>
@@ -15,7 +17,7 @@
   <script src="./quest.js?v=map-2"></script>
   <script>
     // Load in order in Telegram. A local preview can start entirely offline.
-    const scripts = ['./app.js?v=museum-playtest-6'];
+    const scripts = ['./raffle-ui.js?v=raffle-test-1', './app.js?v=raffle-test-1'];
     if (location.protocol === 'https:' || location.hash.includes('tgWebAppData=')) {
       scripts.unshift('https://telegram.org/js/telegram-web-app.js');
     }
