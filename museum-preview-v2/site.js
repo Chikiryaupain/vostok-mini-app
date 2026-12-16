@@ -101,7 +101,7 @@ function setupMenu() {
   const header = document.querySelector('header');
   const toggle = header.querySelector('.menu-switch');
   const links = header.querySelector('.header-actions');
-  const mobile = matchMedia('(max-width:760px)');
+  const mobile = matchMedia('(max-width:960px)');
   const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
   function setOpen(open) {
     toggle.setAttribute('aria-expanded', String(open));
@@ -324,18 +324,24 @@ if ('IntersectionObserver' in window) {
         entrance.unobserve(entry.target);
       }
     },{threshold:.12});
-    document.querySelectorAll('.dates,.quest-copy,.steps,.atlas-side,.program-head,.section-title,.join,.faq').forEach(el=>entrance.observe(el));
+    document.querySelectorAll('.quest-copy,.steps,.atlas-side,.program-head,.section-title,.join,.faq').forEach(el=>entrance.observe(el));
   }
   const decor = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       entry.target.classList.add('nearby');
-      // Keep the hidden mobile slide ready without competing with the poster.
-      for (const img of entry.target.querySelectorAll('.photo img')) img.loading='eager';
+      // Load all six small portraits when the guest section approaches.
+      for (const img of entry.target.querySelectorAll('.guest-photo img')) img.loading='eager';
       decor.unobserve(entry.target);
     }
   }, {rootMargin:'700px 0px'});
-  document.querySelectorAll('.quest,.merch,.join,.speakers').forEach(section => decor.observe(section));
+  document.querySelectorAll('.quest,.speakers').forEach(section => decor.observe(section));
+  const valley = document.querySelector('.join');
+  const joinDecor = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) valley.classList.add('nearby');
+    valley.classList.toggle('in-range', entry.isIntersecting);
+  }, {rootMargin:'240px 0px'});
+  joinDecor.observe(valley);
 
   new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting;
@@ -345,91 +351,6 @@ if ('IntersectionObserver' in window) {
 document.addEventListener('visibilitychange', syncWind);
 startIntro();
 
-// The canvas is the last part of the quest. The bottom row is always solid
-// so the map continues beneath it, including on fractional device scales.
-function setupPixelTide() {
-  const edge = document.querySelector('.pixel-tide');
-  const ctx = edge?.getContext('2d');
-  if (!ctx) return;
-  const rows = 17;
-  const clamp = value => Math.max(0, Math.min(1, value));
-  // Sparse breaks between clusters. X is relative to the width, Y is the
-  // row at which the solid map colour begins at the end of the reveal.
-  const contour = [
-    [0,9],[.052,10],[.085,6],[.124,12],[.195,13],
-    [.254,9],[.32,6],[.38,7],[.425,4],[.47,8],[.53,11],
-    [.614,13],[.667,10],[.704,11],[.747,6],[.79,8],
-    [.823,4],[.86,7],[.938,11],[.972,9],[1,6]
-  ];
-  // Stable per-cell offsets keep the same pattern while scrolling backwards.
-  const hash = (x,y) => {
-    const n = Math.sin(72.31*x + 19.27*y + 5.2)*19483.71;
-    return n - Math.floor(n);
-  };
-  let cells = [];
-  let visible = true, frame = 0, prior = -1, columns = 0, unit = 1;
-  const tone = getComputedStyle(document.getElementById('map')).getPropertyValue('--terminal').trim();
-  function paint() {
-    frame = 0;
-    const rect = edge.getBoundingClientRect();
-    const count = Math.max(72, Math.min(224, Math.ceil(rect.width/8.5)));
-    const size = Math.ceil(rect.width / count * Math.min(devicePixelRatio,2));
-    if (count !== columns || size !== unit) {
-      columns = count;
-      unit = size;
-      edge.width = columns * unit;
-      edge.height = rows * unit;
-      cells = [];
-      let segment = 1;
-      for (let x = 0; x < columns; x++) {
-        const u = (x + .5) / columns;
-        while (u > contour[segment][0]) segment++;
-        const [x0,y0] = contour[segment-1], [x1,y1] = contour[segment];
-        const front = y0 + (y1-y0) * (u-x0)/(x1-x0);
-        const broken = clamp((12-front)/6);
-        const crest = front + (hash(x,1)-.5) * (1+2*broken);
-        const travel = (15-crest) * (.38 + .29*hash(Math.floor(x/4),31));
-        for (let y = 1; y < rows-1; y++) {
-          // A few whole squares break away, leaving gaps in both directions.
-          const scatter = 2*hash(x,y+24)-1;
-          const offset = scatter**3 * (1.2+4.3*broken);
-          cells.push({x:x*unit,y:y*unit,phase:y-crest-offset,travel});
-        }
-      }
-      prior = -1;
-    }
-    const progress = reduced.matches ? 1 : clamp((1.12 - rect.bottom/innerHeight)/.72);
-    const step = Math.round(progress * 80);
-    if (prior === step) return;
-    prior = step;
-    ctx.clearRect(0,0,edge.width,edge.height);
-    ctx.fillStyle = tone;
-    ctx.globalAlpha = 1;
-    ctx.fillRect(0,(rows-1)*unit,edge.width,unit);
-    const remaining = (1+Math.cos(step/80*Math.PI))*.5;
-    for (const {x,y,phase,travel} of cells) {
-      const t = clamp(.5+(phase - travel*remaining)/2.3);
-      if (!t) continue;
-      ctx.globalAlpha = t*t*(3-2*t);
-      ctx.fillRect(x,y,unit,unit);
-    }
-  }
-  function queue() {
-    if (visible && !frame) frame = requestAnimationFrame(paint);
-  }
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      queue();
-    },{rootMargin:'140px'}).observe(edge);
-  }
-  window.addEventListener('scroll',queue,{passive:true});
-  window.addEventListener('resize',queue);
-  reduced.addEventListener('change',queue);
-  paint();
-}
-setupPixelTide();
-
 // The print board and the museum map use exactly the same four photos.
 // Reuse those sources in the standalone file instead of embedding them twice.
 document.querySelectorAll('.field-board [data-print]').forEach(frame => {
@@ -437,6 +358,8 @@ document.querySelectorAll('.field-board [data-print]').forEach(frame => {
   if (!exhibit) return;
   const print = exhibit.cloneNode(false);
   print.className = 'print-photo';
+  print.src = print.dataset.src;
+  print.removeAttribute('data-src');
   print.alt = '';
   print.loading = 'lazy';
   frame.prepend(print);
@@ -455,19 +378,22 @@ function slide(panel, opening, prepare, finish) {
   panels.delete(panel);
   prepare();
   const target = opening ? panel.getBoundingClientRect().height : 0;
-  if (reduced.matches || !panel.animate || height === target) {
+  if (!panel.animate || Math.abs(height - target) < .5) {
     finish();
     return;
   }
+  // A brief height transition keeps adjacent questions in view in reduced-motion mode.
+  const duration = reduced.matches ? 260 : (panel.id === 'agenda' ? 450 : 420);
   const motion = panel.animate([
     {height: height+'px', opacity},
     {height: target+'px', opacity: opening ? 1 : 0}
-  ], {duration: panel.id === 'agenda' ? 450 : 340, easing:'cubic-bezier(.22,.6,.32,1)'});
+  ], {duration, easing:'cubic-bezier(.32,0,.2,1)', fill:'both'});
   panels.set(panel,motion);
   motion.onfinish = () => {
     if (panels.get(panel)!==motion) return;
     panels.delete(panel);
     finish();
+    motion.cancel();
   };
 }
 
@@ -507,27 +433,6 @@ days.forEach(button => button.addEventListener('click', () => {
   });
 }));
 
-const speakers = document.querySelector('.speaker-row');
-function changeSpeaker(direction) {
-  if (direction > 0) speakers.append(speakers.firstElementChild);
-  else speakers.prepend(speakers.lastElementChild);
-  document.querySelector('.speaker-page').textContent = speakers.firstElementChild.dataset.index + ' / 02';
-  if (!reduced.matches) speakers.animate([
-    {opacity: .45, transform: 'translateX(' + direction * 10 + 'px)'},
-    {opacity: 1, transform: 'none'}
-  ], {duration: 220, easing: 'ease-out'});
-}
-document.querySelectorAll('[data-slide]').forEach(button =>
-  button.addEventListener('click', () => changeSpeaker(Number(button.dataset.slide))));
-let swipeStart;
-speakers.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') swipeStart = e.clientX; });
-speakers.addEventListener('pointercancel', () => swipeStart = undefined);
-speakers.addEventListener('pointerup', e => {
-  const travel = swipeStart - e.clientX;
-  if (Math.abs(travel) > 48) changeSpeaker(Math.sign(travel));
-  swipeStart = undefined;
-});
-
 const detail = document.querySelector('#detail');
 const detailBody = detail.querySelector('.detail-body');
 function openDetail(title, content) {
@@ -542,11 +447,58 @@ detail.addEventListener('click', e => {
   if (e.target === detail && (e.clientX < box.left || e.clientX > box.right ||
       e.clientY < box.top || e.clientY > box.bottom)) detail.close();
 });
+// The labels and the overlay share one set of names, roles and photos.
+const portraitRow = document.querySelector('.speaker-row');
+const portraits = [...portraitRow.querySelectorAll('.guest-portrait')];
+// Mouse and keyboard share a single expanded column, even if the pointer
+// stays over a different portrait while the visitor tabs through the row.
+let featured;
+function featurePortrait(card) {
+  if (featured === card) return;
+  featured?.classList.remove('featured');
+  featured = card;
+  featured?.classList.add('featured');
+  // Each neighbour yields 9% of its track. Always change all tracks at once.
+  portraitRow.style.gridTemplateColumns = card ? portraits.map(button =>
+    card.contains(button) ? (1 + .09 * (portraits.length - 1)) + 'fr' : '.91fr'
+  ).join(' ') : '';
+}
+portraitRow.addEventListener('pointermove', event => {
+  if (event.pointerType === 'touch') return;
+  const card = event.target.closest('.speaker');
+  if (card) featurePortrait(card);
+}, {passive:true});
+portraitRow.addEventListener('pointerleave', () => {
+  featurePortrait(portraitRow.querySelector('.guest-portrait:focus-visible')?.closest('.speaker'));
+});
+portraits.forEach((button, index) => {
+  button.addEventListener('focus', () => featurePortrait(button.closest('.speaker')));
+  button.addEventListener('blur', () => {
+    if (featured?.contains(button)) featurePortrait(null);
+  });
+  button.addEventListener('click', () => {
+    const profile = button.nextElementSibling.content.cloneNode(true);
+    profile.querySelector('.guest-role').textContent = button.querySelector('.guest-bio span').textContent;
+    const photo = button.querySelector('.guest-photo').cloneNode(true);
+    photo.querySelector('img').loading = 'eager';
+    profile.prepend(photo);
+    openDetail(button.querySelector('strong').textContent, profile);
+  });
+  button.addEventListener('keydown', event => {
+    const next = {ArrowLeft:index-1, ArrowRight:index+1, Home:0, End:portraits.length-1};
+    if (!Object.hasOwn(next, event.key)) return;
+    event.preventDefault();
+    portraits[(next[event.key] + portraits.length) % portraits.length].focus();
+  });
+});
+
 // The seven product families open a single keyboard-accessible gallery.
 const editions = [...document.querySelectorAll('.product-art img')];
+// Only small previews appear in the catalogue. Fetch the print when it is opened.
+const products = document.querySelectorAll('.product');
 const viewer = document.createElement('div');
 viewer.className = 'viewer';
-viewer.innerHTML = '<img class="viewer-image" alt=""><div class="controls"><button type="button" aria-label="Предыдущий макет">←</button><p aria-live="polite"></p><button type="button" aria-label="Следующий макет">→</button></div>';
+viewer.innerHTML = '<img class="viewer-image" alt=""><div class="controls"><button type="button" aria-label="Назад, предыдущий макет">Назад</button><p aria-live="polite"></p><button type="button" aria-label="Далее, следующий макет">Далее</button></div>';
 const promoInfo = document.querySelector('#promo-info').content.firstElementChild.cloneNode(true);
 viewer.insertBefore(promoInfo, viewer.querySelector('.controls'));
 let currentEdition = 0;
@@ -561,7 +513,7 @@ function showEdition(index) {
   const picture = viewer.querySelector('.viewer-image');
   picture.dataset.kind = button.classList.contains('badge') ? 'badge' : 'art';
   picture.alt = original.alt;
-  picture.src = original.src;
+  picture.src = original.dataset.src || original.src;
   const caption = viewer.querySelector('.controls p');
   const count = document.createElement('small');
   count.textContent = String(currentEdition+1).padStart(2,'0') + ' / ' + editions.length;
@@ -573,7 +525,7 @@ function showEdition(index) {
     detail.scrollTop = 0;
   }
 }
-document.querySelectorAll('.product').forEach(button => {
+products.forEach(button => {
   button.addEventListener('click',()=>showEdition(editions.indexOf(button.querySelector('img'))));
 });
 viewer.querySelectorAll('button').forEach((button,i)=>{

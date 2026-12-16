@@ -6,12 +6,8 @@
   // The coordinate system matches the 1868 × 2560 survey used by the DOM pins.
   // Build once, in local coordinates. Zoom and pan move the entire map as a unit.
   const width = 1868, height = 2560;
-  function render() {
-    canvas.width = width;
-    canvas.height = height;
-    const c = canvas.getContext('2d');
-    if (!c) return;
-
+  // Self-contained so the exact same geometry runs in the worker and fallback.
+  function drawFloor(c, highlight) {
     // Orthographic camera, facing north, 76° above the horizontal. Compensate
     // for the foreshortening of the surveyed XY floor so all markers stay exact.
     const tilt = 14 * Math.PI / 180;
@@ -20,7 +16,7 @@
     const vertex = (x,y,z) => [x,y/depth,z];
     const tau = 2 * Math.PI;
     const paper = '#edf2f6', panel = '#929eaa', graphite = '#3e4853', steel = '#677580';
-    const black = '#252d36', white = '#ffffff', highlight = '#e0ff50';
+    const black = '#252d36', white = '#ffffff';
 
     // Flat and faceted shading. Mesh sides are lit from the upper left.
     function lit(col, factor) {
@@ -480,6 +476,21 @@
       for(const path of parts) caps.addPath(slab(path,z));
       flat(caps,col);
     }
+    const walk = [[934,1989],[761,1989],[807,1712],[813,1540],[1103,1522],
+      [1225,1522],[1213,1302],[1141,1038],[1070,670],[1118,519]];
+    c.save();
+    c.lineJoin='round';
+    c.globalAlpha=.18;
+    line(walk,25,highlight);
+    c.globalAlpha=1;
+    c.setLineDash([19,10]);
+    line(walk,12,'#201915ed');
+    line(walk,7,highlight);
+    c.restore();
+  }
+
+  // Keep the labels in the document so they can use the site's Golos font.
+  function drawLabels(c) {
     function label(text,x,y,size) {
       c.font='700 '+size+'px Golos, Arial, sans-serif';
       c.textBaseline='middle'; c.textAlign='center';
@@ -489,16 +500,54 @@
     label('КЛАСС',451,1276,30);
     label('КИНОЗАЛ',934,1214,29);
     label('ВЕСТИБЮЛЬ',935,2300,35);
+  }
 
-    const walk = [[934,1989],[761,1989],[807,1712],[813,1540],[1103,1522],
-      [1225,1522],[1213,1302],[1141,1038],[1070,670],[1118,519]];
-    c.save();
-    c.lineJoin='round';
-    line(walk,25,'#d9f36a30');
-    c.setLineDash([19,10]);
-    line(walk,11,'#172414da');
-    line(walk,6,highlight);
-    c.restore();
+  function render() {
+    const highlight = getComputedStyle(canvas).getPropertyValue('--highlight').trim() || '#FFF000';
+    canvas.width = width;
+    canvas.height = height;
+    const c = canvas.getContext('2d');
+    if (!c) return;
+    function fallback() {
+      drawFloor(c,highlight);
+      drawLabels(c);
+    }
+    if (!window.Worker || !window.OffscreenCanvas) return fallback();
+
+    // Inline source also works when the standalone HTML is opened via file://.
+    // Keep ownership of the visible canvas in case a worker is unsupported.
+    // Rasterise the large shadows in CPU memory, off the scrolling compositor.
+    const code = `self.onmessage = ({ data: { width, height, highlight } }) => {
+      const floor = new OffscreenCanvas(width, height);
+      (${drawFloor})(floor.getContext('2d', {willReadFrequently:true}), highlight);
+      const bitmap = floor.transferToImageBitmap();
+      self.postMessage(bitmap, [bitmap]);
+    };`;
+    let url, worker;
+    function release() {
+      if (worker) worker.terminate();
+      if (url) URL.revokeObjectURL(url);
+    }
+    try {
+      url = URL.createObjectURL(new Blob([code], {type:'text/javascript'}));
+      worker = new Worker(url);
+      worker.onmessage = ({ data: bitmap }) => {
+        c.drawImage(bitmap,0,0);
+        bitmap.close();
+        drawLabels(c);
+        // Let the browser present the transferred texture before worker teardown.
+        requestAnimationFrame(() => requestAnimationFrame(release));
+      };
+      worker.onerror = worker.onmessageerror = e => {
+        e.preventDefault();
+        release();
+        fallback();
+      };
+      worker.postMessage({width,height,highlight});
+    } catch {
+      release();
+      fallback();
+    }
   }
 
   if ('IntersectionObserver' in window) {

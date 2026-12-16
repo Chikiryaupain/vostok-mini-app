@@ -9,20 +9,25 @@
   <link rel="preload" href="assets/hero/backdrop-preview.webp" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hero/paper.webp" as="image" fetchpriority="high">
   <link rel="preload" as="image" imagesrcset="assets/hero/backdrop-960.webp 960w, assets/hero/backdrop-1440.webp 1440w, assets/hero/backdrop.webp 2400w" imagesizes="(max-width: 900px) 100vw, 2400px" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=valley1">
+  <link rel="stylesheet" href="styles.css?v=rail1">
   <script>document.documentElement.classList.add('intro');if('IntersectionObserver' in window)document.documentElement.classList.add('defer-decor');</script>
   <script defer fetchpriority="high" src="portrait.js?v=mobile1"></script>
-  <link rel="stylesheet" href="atlas.css?v=lunar1">
+  <link rel="stylesheet" href="atlas.css?v=profile1">
   <script defer src="map-gestures.js?v=orbit4"></script>
-  <script defer src="floor3d.js?v=lunar1"></script>
-  <script defer src="atlas.js?v=lunar1"></script>
-  <script defer fetchpriority="high" src="site.js?v=posters1"></script>
+  <script defer src="floor3d.js?v=profile1"></script>
+  <script defer src="atlas.js?v=crew1"></script>
+  <script defer fetchpriority="high" src="site.js?v=rail1"></script>
 </head>
 <body>
   <header>
     <a class="brand" href="#poster" aria-label="Повторить анимацию афиши Arknights: Endfield и Музея космонавтики" title="Повторить анимацию">
       <img src="assets/figma/imgEnHorizontalWhite1.webp" fetchpriority="high" alt=""><img src="assets/figma/imgVector.svg" fetchpriority="high" alt=""><span><img src="assets/figma/imgLogoWhiteBackground021.webp" fetchpriority="high" alt=""></span>
     </a>
+    <div class="dates">
+      <div class="date-line" role="img" aria-label="23 и 24 января">
+        <time>23<span>.</span>01</time><i aria-hidden="true"></i><time>24<span>.</span>01</time>
+      </div>
+    </div>
     <button class="menu-switch" type="button" aria-controls="header-actions" aria-label="Открыть меню" aria-expanded="false">
       <span></span><span></span>
     </button>
@@ -110,18 +115,11 @@
       </div>
     </section>
     <div class="mission-intro">
-    <div class="dates">
-      <div class="date-line" role="img" aria-label="23 и 24 января">
-        <time>23<span>.</span>01</time><i aria-hidden="true"></i><time>24<span>.</span>01</time>
-      </div>
-    </div>
-
     <section class="quest" id="quest" aria-labelledby="quest-title">
       <div class="mission">
         <div class="quest-copy">
-          <h2 id="quest-title"><img class="vostok" src="assets/posters/east.png" fetchpriority="low" decoding="async" alt="Операция Восток"></h2>
+          <h2 id="quest-title">Операция Восток</h2>
           <p class="quest-lead">Мы подготовили для тебя квест прямо в телефоне</p>
-          <a class="chart-button quest-start" href="https://chikiryaupain.github.io/vostok-mini-app/" target="_blank" rel="noopener noreferrer"><span>Отправиться в путь</span></a>
         </div>
         <div class="showcase">
           <div class="field-board" aria-hidden="true">
@@ -147,25 +145,24 @@
           </div>
           <div class="device" aria-hidden="true">
             <span class="screen" aria-hidden="true">
-              <img src="assets/phone/quest-welcome.png" width="780" height="1688" fetchpriority="low" decoding="async" alt="">
+              <img src="assets/phone/quest-welcome.png" width="664" height="1437" loading="lazy" fetchpriority="low" decoding="async" alt="">
             </span>
           </div>
         </div>
         <ol class="steps">
-          <li><div><h3>Открой квест</h3><p>Сканируй QR-код на входе в музей и запусти «Восток» в Telegram.</p></div></li>
-          <li><div><h3>Собери ракету</h3><p>Ищи экспонаты в залах. За каждый верный ответ ты получишь деталь ракеты.</p></div></li>
+          <li><div><h3>Открой квест</h3><p>Сканируй QR-код на входе в музей<br> и запусти «Восток» в Telegram.</p></div></li>
+          <li><div><h3>Собери ракету</h3><p>Ищи экспонаты в залах.<br> За верный ответ получи деталь ракеты.</p></div></li>
           <li><div><h3>Запусти «Восток»</h3><p>После запуска в ЦУП забери мерч и бонусы в Arknights: Endfield. Участвуй в розыгрыше смартфона realme.</p></div></li>
         </ol>
+        <a class="cta quest-start" href="https://chikiryaupain.github.io/vostok-mini-app/" target="_blank" rel="noopener noreferrer"><span>Отправиться в путь</span></a>
       </div>
-      <canvas class="pixel-tide" aria-hidden="true"></canvas>
     </section>
     </div>
 
     <section class="atlas" id="map" aria-labelledby="map-title">
       <div class="atlas-side">
-        <p class="atlas-location">Музей космонавтики</p>
         <h2 id="map-title">Карта музея</h2>
-        <p class="map-lead">Выбери метку на схеме, чтобы увидеть экспонат и узнать его историю.</p>
+        <p class="map-lead">Выбери метку на схеме, чтобы увидеть экспонат.</p>
         <nav class="poi-index" aria-label="Экспонаты и зоны музея">
           <button type="button" data-place="01"><span>01</span>Спутник-3</button>
           <button type="button" data-place="02"><span>02</span>Скафандр «Беркут»</button>
@@ -204,55 +201,55 @@
         <div class="poi-pages" aria-live="polite">
           <article data-info="01">
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/Satellite.svg" alt="" width="24" height="24"></span><span>Третий искусственный спутник Земли</span></h3>
-            <img class="exhibit" loading="lazy" decoding="async" src="assets/map/01.png" width="960" height="1280" alt="Третий искусственный спутник Земли">
+            <img class="exhibit" loading="lazy" decoding="async" data-src="assets/map/01.png" width="672" height="896" alt="Третий искусственный спутник Земли">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Зал «Утро космической эры»</p>
             <p class="poi-description">Эту научную лабораторию готовили к&nbsp;запуску первой, а&nbsp;на орбиту она вышла третьей.</p>
           </article>
           <article data-info="02" hidden>
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/ScanFace.svg" alt="" width="24" height="24"></span><span>Скафандр «Беркут»</span></h3>
-            <img class="exhibit" loading="lazy" decoding="async" src="assets/map/02.png" width="960" height="1280" alt="Скафандр «Беркут»">
+            <img class="exhibit" loading="lazy" decoding="async" data-src="assets/map/02.png" width="672" height="896" alt="Скафандр «Беркут»">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Зал «Утро космической эры»</p>
             <p class="poi-description">В «Беркуте» Алексей Леонов впервые вышел в&nbsp;открытый космос. В&nbsp;музее ты увидишь дубликат его скафандра.</p>
           </article>
           <article data-info="03" hidden>
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/Rocket.svg" alt="" width="24" height="24"></span><span>Межпланетная ракета Циолковского</span></h3>
-            <img class="exhibit" loading="lazy" decoding="async" src="assets/map/03.png" width="960" height="1280" alt="Межпланетная ракета Циолковского">
+            <img class="exhibit" loading="lazy" decoding="async" data-src="assets/map/03.png" width="672" height="896" alt="Межпланетная ракета Циолковского">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Зал «Творцы космической эры»</p>
             <p class="poi-description">Для этой ракеты Циолковский придумал вращающиеся кресла, а каюту представлял просторной, как гостиная.</p>
           </article>
           <article data-info="04" hidden>
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/Link2.svg" alt="" width="24" height="24"></span><span>Стыковка «Союза-4» и&nbsp;«Союза-5»</span></h3>
-            <img class="exhibit" loading="lazy" decoding="async" src="assets/map/04.png" width="960" height="1280" alt="Стыковка «Союза-4» и&nbsp;«Союза-5»">
+            <img class="exhibit" loading="lazy" decoding="async" data-src="assets/map/04.png" width="672" height="896" alt="Стыковка «Союза-4» и&nbsp;«Союза-5»">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Зал «Космический дом на орбите»</p>
             <p class="poi-description">Подними взгляд. Над тобой макет двух кораблей, которые первыми состыковались на орбите с людьми на борту.</p>
           </article>
           <article data-info="05" hidden>
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/Orbit.svg" alt="" width="24" height="24"></span><span>Шлюзовой отсек станции «Мир»</span></h3>
-            <img class="exhibit" loading="lazy" decoding="async" src="assets/map/05.png" width="960" height="1280" alt="Шлюзовой отсек станции «Мир»">
+            <img class="exhibit" loading="lazy" decoding="async" data-src="assets/map/05.png" width="672" height="896" alt="Шлюзовой отсек станции «Мир»">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Зал «Космический дом на орбите»</p>
             <p class="poi-description">В таком отсеке космонавты готовились к&nbsp;выходу в&nbsp;открытый космос. Загляни внутрь — там виден скафандр.</p>
           </article>
           <article data-info="06" hidden>
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/Printer.svg" alt="" width="24" height="24"></span><span>Биопринтер «Орган.Авт»</span></h3>
-            <img class="exhibit" loading="lazy" decoding="async" src="assets/map/06.png" width="960" height="1280" alt="Биопринтер «Орган.Авт»">
+            <img class="exhibit" loading="lazy" decoding="async" data-src="assets/map/06.png" width="672" height="896" alt="Биопринтер «Орган.Авт»">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Стенд 3D-биопечати</p>
             <p class="poi-description">Этот принтер создали, чтобы выращивать живые ткани и микроорганы в&nbsp;космическом полёте.</p>
           </article>
           <article data-info="07" hidden>
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/Eclipse.svg" alt="" width="24" height="24"></span><span>Спускаемый аппарат «Марс-3»</span></h3>
-            <img class="exhibit" loading="lazy" decoding="async" src="assets/map/07.png" width="960" height="1280" alt="Спускаемый аппарат «Марс-3»">
+            <img class="exhibit" loading="lazy" decoding="async" data-src="assets/map/07.png" width="672" height="896" alt="Спускаемый аппарат «Марс-3»">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Зал исследований Луны и планет</p>
             <p class="poi-description">Этот аппарат первым совершил мягкую посадку на поверхность Марса.</p>
           </article>
           <article data-info="08" hidden>
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/Cylinder.svg" alt="" width="24" height="24"></span><span>Спускаемый аппарат «Союз ТМА-12М»</span></h3>
-            <img class="exhibit" loading="lazy" decoding="async" src="assets/map/08.png" width="960" height="1280" alt="Спускаемый аппарат «Союз ТМА-12М»">
+            <img class="exhibit" loading="lazy" decoding="async" data-src="assets/map/08.png" width="672" height="896" alt="Спускаемый аппарат «Союз ТМА-12М»">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Рядом с выставочным залом</p>
             <p class="poi-description">Найди капсулу, в&nbsp;которой Скворцов, Артемьев и&nbsp;Свонсон вернулись на Землю в&nbsp;2014 году.</p>
           </article>
           <article data-info="realme" hidden>
             <h3><span class="glyph" aria-hidden="true"><img src="assets/map/icons/Smartphone.svg" alt="" width="24" height="24"></span><span>Комната realme</span></h3>
-            <img class="exhibit" src="assets/figma/imgRealme17Ultra.webp" loading="lazy" width="1850" height="1233" alt="Смартфоны realme">
+            <img class="exhibit" data-src="assets/figma/imgRealme17Ultra.webp" loading="lazy" width="1850" height="1233" alt="Смартфоны realme">
             <p class="poi-zone"><img src="assets/map/icons/MapPin.svg" alt="" width="16" height="16">Рядом с кафе</p>
             <p class="poi-description">Зона технологического партнёра выставки. Программу этой площадки объявим позже.</p>
           </article>
@@ -261,10 +258,10 @@
     </section>
     <section class="schedule" id="schedule" aria-labelledby="schedule-title">
       <div class="program-head">
-        <div><h2 id="schedule-title">Расписание</h2><p>Предварительная программа</p></div>
+        <h2 id="schedule-title">Расписание</h2>
         <div class="days" role="group" aria-label="Дни мероприятия">
-          <button type="button" aria-expanded="false" aria-controls="agenda" data-day="1"><time>23 <span>января</span></time><span>День 1</span></button>
-          <button type="button" aria-expanded="true" aria-controls="agenda" data-day="2"><time>24 <span>января</span></time><span>День 2</span></button>
+          <button type="button" aria-expanded="false" aria-controls="agenda" data-day="1"><time>23 января</time></button>
+          <button type="button" aria-expanded="true" aria-controls="agenda" data-day="2"><time>24 января</time></button>
         </div>
       </div>
       <div id="agenda" class="agenda-window">
@@ -276,12 +273,12 @@
           <article class="event">
             <time>12:00 <span>— 18:00</span></time>
             <div><h3>Экскурсия</h3><p>20 мест</p></div>
-            <button type="button" class="register" data-event="Экскурсия" aria-haspopup="dialog"><span>Зарегистрироваться</span><span aria-hidden="true">→</span></button>
+            <button type="button" class="cta register" data-event="Экскурсия" aria-haspopup="dialog"><span>Зарегистрироваться</span></button>
           </article>
           <article class="event">
             <time>12:00 <span>— 18:00</span></time>
             <div><h3>Мастер-класс</h3><p>20 мест</p></div>
-            <button type="button" class="register" data-event="Мастер-класс" aria-haspopup="dialog"><span>Зарегистрироваться</span><span aria-hidden="true">→</span></button>
+            <button type="button" class="cta register" data-event="Мастер-класс" aria-haspopup="dialog"><span>Зарегистрироваться</span></button>
           </article>
           <article class="event">
             <time>12:00 <span>— 18:00</span></time>
@@ -290,7 +287,7 @@
           <article class="event">
             <time>12:00 <span>— 18:00</span></time>
             <div><h3>Экскурсия</h3><p>20 мест</p></div>
-            <button type="button" class="register" data-event="Экскурсия" aria-haspopup="dialog"><span>Зарегистрироваться</span><span aria-hidden="true">→</span></button>
+            <button type="button" class="cta register" data-event="Экскурсия" aria-haspopup="dialog"><span>Зарегистрироваться</span></button>
           </article>
         </div>
         <p id="day-empty" hidden>Расписание на 23 января появится позже.</p>
@@ -298,25 +295,111 @@
     </section>
     <section class="speakers" aria-labelledby="talks-title">
       <div class="section-title">
-        <h2 id="talks-title">Спикеры</h2>
-        <div class="controls">
-          <button type="button" aria-label="Предыдущий спикер" data-slide="-1"><img src="assets/figma/imgVector12.svg" alt="" width="20" height="20"></button>
-          <span class="speaker-page" aria-hidden="true">01 / 02</span>
-          <button type="button" aria-label="Следующий спикер" data-slide="1"><img src="assets/figma/imgVector13.svg" alt="" width="20" height="20"></button>
-        </div>
+        <h2 id="talks-title">Гости</h2>
+        <p>Выбери гостя, чтобы узнать о встрече</p>
       </div>
-      <div class="speaker-row" aria-live="polite">
-        <article class="speaker" data-index="01">
-          <div class="photo"><img loading="lazy" decoding="async" fetchpriority="low" width="960" height="960" src="assets/figma/imgRectangle51.webp" alt="Илья Иванов"></div>
-          <div class="bio"><h3>Илья Иванов</h3><p>Блогер и стример</p></div>
-          <div class="lecture"><p>Лекция</p><h4>Первопроходцы: как игры учат исследовать космос</h4></div>
-          <div class="info"><time>13:00 — 13:40</time><span>Лекторий, зал «Утро космической эры»</span></div>
+      <div class="speaker-row">
+        <article class="speaker">
+          <button type="button" class="guest-portrait" aria-haspopup="dialog" aria-controls="detail">
+            <span class="guest-photo"><img loading="lazy" decoding="async" fetchpriority="low" width="1024" height="1536" src="assets/guests/chub.jpg" alt=""></span>
+            <span class="guest-number" aria-hidden="true">01</span>
+            <span class="guest-bio"><strong>Николай Чуб</strong><span>Космонавт</span></span>
+          </button>
+          <template>
+            <div class="guest-profile">
+              <p class="guest-role"></p>
+              <div class="guest-program">
+                <div class="lecture"><p>Лекция</p><h3>Тема уточняется</h3></div>
+                <p class="pending">Время и место объявим позже.</p>
+              </div>
+            </div>
+          </template>
         </article>
-        <article class="speaker" data-index="02">
-          <div class="photo"><img loading="lazy" decoding="async" fetchpriority="low" width="960" height="960" src="assets/figma/imgRectangle41.webp" alt="Андрей Воронцов"></div>
-          <div class="bio"><h3>Андрей Воронцов</h3><p>Инженер систем жизнеобеспечения МКС</p></div>
-          <div class="lecture"><p>Лекция</p><h4>Как прожить полгода на орбите: от МКС до Талоса-II</h4></div>
-          <div class="info"><time>15:00 — 15:40</time><span>Лекторий</span></div>
+        <article class="speaker">
+          <button type="button" class="guest-portrait" aria-haspopup="dialog" aria-controls="detail">
+            <span class="guest-photo"><img loading="lazy" decoding="async" fetchpriority="low" width="650" height="974" src="assets/guests/zubritsky.jpg" alt=""></span>
+            <span class="guest-number" aria-hidden="true">02</span>
+            <span class="guest-bio"><strong>Алексей Зубрицкий</strong><span>Космонавт</span></span>
+          </button>
+          <template>
+            <div class="guest-profile">
+              <p class="guest-role"></p>
+              <div class="guest-program">
+                <div class="lecture"><p>Лекция</p><h3>Тема уточняется</h3></div>
+                <p class="pending">Время и место объявим позже.</p>
+              </div>
+            </div>
+          </template>
+        </article>
+        <article class="speaker">
+          <button type="button" class="guest-portrait" aria-haspopup="dialog" aria-controls="detail">
+            <span class="guest-photo"><img loading="lazy" decoding="async" fetchpriority="low" width="365" height="547" src="assets/guests/artemyev.jpg" alt=""></span>
+            <span class="guest-number" aria-hidden="true">03</span>
+            <span class="guest-bio"><strong>Олег Артемьев</strong><span>Космонавт</span></span>
+          </button>
+          <template>
+            <div class="guest-profile">
+              <p class="guest-role"></p>
+              <div class="guest-program">
+                <div class="lecture"><p>Лекция</p><h3>Тема уточняется</h3></div>
+                <p class="pending">Время и место объявим позже.</p>
+              </div>
+            </div>
+          </template>
+        </article>
+        <article class="speaker">
+          <button type="button" class="guest-portrait" aria-haspopup="dialog" aria-controls="detail">
+            <span class="guest-photo"><img loading="lazy" decoding="async" fetchpriority="low" width="533" height="800" src="assets/guests/misurkin.jpg" alt=""></span>
+            <span class="guest-number" aria-hidden="true">04</span>
+            <span class="guest-bio"><strong>Александр Мисуркин</strong><span>Космонавт</span></span>
+          </button>
+          <template>
+            <div class="guest-profile">
+              <p class="guest-role"></p>
+              <div class="guest-program">
+                <div class="lecture"><p>Лекция</p><h3>Тема уточняется</h3></div>
+                <p class="pending">Время и место объявим позже.</p>
+              </div>
+            </div>
+          </template>
+        </article>
+        <article class="speaker">
+          <button type="button" class="guest-portrait" aria-haspopup="dialog" aria-controls="detail">
+            <span class="guest-photo"><img loading="lazy" decoding="async" fetchpriority="low" width="960" height="960" src="assets/figma/imgRectangle51.webp" alt=""></span>
+            <span class="guest-number" aria-hidden="true">05</span>
+            <span class="guest-bio"><strong>Илья Иванов</strong><span>Блогер и стример</span></span>
+          </button>
+          <template>
+            <div class="guest-profile">
+              <p class="guest-role"></p>
+              <div class="guest-program">
+                <div class="lecture"><p>Лекция</p><h3>Первопроходцы: как игры учат исследовать космос</h3></div>
+                <dl>
+                  <div><dt>Время</dt><dd><time>13:00 — 13:40</time></dd></div>
+                  <div><dt>Место</dt><dd>Лекторий, зал «Утро космической эры»</dd></div>
+                </dl>
+              </div>
+            </div>
+          </template>
+        </article>
+        <article class="speaker">
+          <button type="button" class="guest-portrait" aria-haspopup="dialog" aria-controls="detail">
+            <span class="guest-photo"><img loading="lazy" decoding="async" fetchpriority="low" width="960" height="960" src="assets/figma/imgRectangle41.webp" alt=""></span>
+            <span class="guest-number" aria-hidden="true">06</span>
+            <span class="guest-bio"><strong>Андрей Воронцов</strong><span>Инженер систем жизнеобеспечения МКС</span></span>
+          </button>
+          <template>
+            <div class="guest-profile">
+              <p class="guest-role"></p>
+              <div class="guest-program">
+                <div class="lecture"><p>Лекция</p><h3>Как прожить полгода на орбите: от МКС до Талоса-II</h3></div>
+                <dl>
+                  <div><dt>Время</dt><dd><time>15:00 — 15:40</time></dd></div>
+                  <div><dt>Место</dt><dd>Лекторий</dd></div>
+                </dl>
+              </div>
+            </div>
+          </template>
         </article>
       </div>
     </section>
@@ -325,53 +408,53 @@
       <div class="products">
         <button type="button" class="product badge" aria-label="Рассмотреть: Значки" aria-haspopup="dialog">
           <span class="product-art">
-            <img src="assets/merch/badge-yvonne.png" width="620" height="620" loading="lazy" decoding="async" fetchpriority="low" alt="Ивонна">
-            <img src="assets/merch/badge-perlica.png" width="620" height="620" loading="lazy" decoding="async" fetchpriority="low" alt="Перлика">
-            <img src="assets/merch/badge-warfarin.png" width="620" height="620" loading="lazy" decoding="async" fetchpriority="low" alt="Варфарин">
-            <img src="assets/merch/badge-guard.png" width="620" height="620" loading="lazy" decoding="async" fetchpriority="low" alt="Пограничник">
+            <img src="assets/merch-preview/badge-yvonne.png" data-src="assets/merch/badge-yvonne.png" width="620" height="620" loading="lazy" decoding="async" fetchpriority="low" alt="Ивонна">
+            <img src="assets/merch-preview/badge-perlica.png" data-src="assets/merch/badge-perlica.png" width="620" height="620" loading="lazy" decoding="async" fetchpriority="low" alt="Перлика">
+            <img src="assets/merch-preview/badge-warfarin.png" data-src="assets/merch/badge-warfarin.png" width="620" height="620" loading="lazy" decoding="async" fetchpriority="low" alt="Варфарин">
+            <img src="assets/merch-preview/badge-guard.png" data-src="assets/merch/badge-guard.png" width="620" height="620" loading="lazy" decoding="async" fetchpriority="low" alt="Пограничник">
           </span>
           <span class="product-label"><strong>Значки</strong><small>Ø 58 мм</small></span>
         </button>
         <button type="button" class="product charm" aria-label="Рассмотреть: Акриловые брелоки" aria-haspopup="dialog">
           <span class="product-art">
-            <img src="assets/merch/charm-yvonne.png" width="666" height="810" loading="lazy" decoding="async" fetchpriority="low" alt="Ивонна">
-            <img src="assets/merch/charm-perlica.png" width="666" height="810" loading="lazy" decoding="async" fetchpriority="low" alt="Перлика">
-            <img src="assets/merch/charm-warfarin.png" width="666" height="810" loading="lazy" decoding="async" fetchpriority="low" alt="Варфарин">
-            <img src="assets/merch/charm-guard.png" width="666" height="810" loading="lazy" decoding="async" fetchpriority="low" alt="Пограничник">
+            <img src="assets/merch-preview/charm-yvonne.png" data-src="assets/merch/charm-yvonne.png" width="666" height="810" loading="lazy" decoding="async" fetchpriority="low" alt="Ивонна">
+            <img src="assets/merch-preview/charm-perlica.png" data-src="assets/merch/charm-perlica.png" width="666" height="810" loading="lazy" decoding="async" fetchpriority="low" alt="Перлика">
+            <img src="assets/merch-preview/charm-warfarin.png" data-src="assets/merch/charm-warfarin.png" width="666" height="810" loading="lazy" decoding="async" fetchpriority="low" alt="Варфарин">
+            <img src="assets/merch-preview/charm-guard.png" data-src="assets/merch/charm-guard.png" width="666" height="810" loading="lazy" decoding="async" fetchpriority="low" alt="Пограничник">
           </span>
           <span class="product-label"><strong>Акриловые брелоки</strong><small>4 персонажа</small></span>
         </button>
         <button type="button" class="product stand" aria-label="Рассмотреть: Акриловые стенды" aria-haspopup="dialog">
           <span class="product-art">
-            <img src="assets/merch/stand-yvonne.png" width="687" height="1140" loading="lazy" decoding="async" fetchpriority="low" alt="Ивонна">
-            <img src="assets/merch/stand-perlica.png" width="488" height="1140" loading="lazy" decoding="async" fetchpriority="low" alt="Перлика">
-            <img src="assets/merch/stand-warfarin.png" width="600" height="1140" loading="lazy" decoding="async" fetchpriority="low" alt="Варфарин">
-            <img src="assets/merch/stand-guard.png" width="491" height="1140" loading="lazy" decoding="async" fetchpriority="low" alt="Пограничник">
+            <img src="assets/merch-preview/stand-yvonne.png" data-src="assets/merch/stand-yvonne.png" width="687" height="1140" loading="lazy" decoding="async" fetchpriority="low" alt="Ивонна">
+            <img src="assets/merch-preview/stand-perlica.png" data-src="assets/merch/stand-perlica.png" width="488" height="1140" loading="lazy" decoding="async" fetchpriority="low" alt="Перлика">
+            <img src="assets/merch-preview/stand-warfarin.png" data-src="assets/merch/stand-warfarin.png" width="600" height="1140" loading="lazy" decoding="async" fetchpriority="low" alt="Варфарин">
+            <img src="assets/merch-preview/stand-guard.png" data-src="assets/merch/stand-guard.png" width="491" height="1140" loading="lazy" decoding="async" fetchpriority="low" alt="Пограничник">
           </span>
           <span class="product-label"><strong>Акриловые стенды</strong><small>4 персонажа</small></span>
         </button>
         <button type="button" class="product stickers" aria-label="Рассмотреть: Стикерпаки" aria-haspopup="dialog">
           <span class="product-art">
-            <img src="assets/merch/stickers-museum.png" width="794" height="960" loading="lazy" decoding="async" fetchpriority="low" alt="Музей космонавтики">
-            <img src="assets/merch/stickers-heroes.png" width="794" height="960" loading="lazy" decoding="async" fetchpriority="low" alt="Операторы">
+            <img src="assets/merch-preview/stickers-museum.png" data-src="assets/merch/stickers-museum.png" width="794" height="960" loading="lazy" decoding="async" fetchpriority="low" alt="Музей космонавтики">
+            <img src="assets/merch-preview/stickers-heroes.png" data-src="assets/merch/stickers-heroes.png" width="794" height="960" loading="lazy" decoding="async" fetchpriority="low" alt="Операторы">
           </span>
           <span class="product-label"><strong>Стикерпаки</strong><small>120 × 145 мм</small></span>
         </button>
         <button type="button" class="product mat" aria-label="Рассмотреть: Коврик для мыши" aria-haspopup="dialog">
           <span class="product-art">
-            <img src="assets/merch/mat.webp" width="2200" height="1257" loading="lazy" decoding="async" fetchpriority="low" alt="Коврик для мыши">
+            <img src="assets/merch-preview/mat.webp" data-src="assets/merch/mat.webp" width="2200" height="1257" loading="lazy" decoding="async" fetchpriority="low" alt="Коврик для мыши">
           </span>
           <span class="product-label"><strong>Коврик для мыши</strong><small>700 × 400 мм</small></span>
         </button>
         <button type="button" class="product poster" aria-label="Рассмотреть: Плакат" aria-haspopup="dialog">
           <span class="product-art">
-            <img src="assets/merch/poster.webp" width="1239" height="1770" loading="lazy" decoding="async" fetchpriority="low" alt="Плакат">
+            <img src="assets/merch-preview/poster.webp" data-src="assets/merch/poster.webp" width="1239" height="1770" loading="lazy" decoding="async" fetchpriority="low" alt="Плакат">
           </span>
           <span class="product-label"><strong>Плакат</strong><small>420 × 600 мм</small></span>
         </button>
         <button type="button" class="product card" aria-label="Карточка с промокодом. Узнать о наградах и активации" aria-haspopup="dialog">
           <span class="product-art">
-            <img src="assets/merch/card.png" width="608" height="940" loading="lazy" decoding="async" fetchpriority="low" alt="Карточка с промокодом">
+            <img src="assets/merch-preview/card.png" data-src="assets/merch/card.png" width="608" height="940" loading="lazy" decoding="async" fetchpriority="low" alt="Карточка с промокодом">
           </span>
           <span class="product-label"><strong>Карточка с промокодом</strong><small class="promo-link">Что даёт код?</small></span>
         </button>
@@ -384,7 +467,7 @@
       <img class="join-logo" width="512" height="512" src="assets/foundry/endfield-app.jpg" alt="Arknights: Endfield" loading="lazy" decoding="async" fetchpriority="low">
       <h2 id="join-title">Присоединяйся</h2>
       <p class="join-lead">Продолжи экспедицию в <span>Arknights: Endfield</span></p>
-      <a class="chart-button download" href="https://endfield.gryphline.com/ru-ru" target="_blank" rel="noopener noreferrer"><span>Скачать игру</span></a>
+      <a class="cta download" href="https://endfield.gryphline.com/ru-ru" target="_blank" rel="noopener noreferrer"><span>Скачать игру</span></a>
       <div class="join-actions">
         <a class="community" href="https://vk.com/akendfieldru" target="_blank" rel="noopener noreferrer" aria-label="Arknights: Endfield ВКонтакте">
           <img src="assets/vk.svg" alt="" width="44" height="44" loading="lazy">

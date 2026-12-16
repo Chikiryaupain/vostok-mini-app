@@ -34,7 +34,8 @@
       pages[j].hidden = !current;
     });
     const large = pages[next].querySelector('.exhibit');
-    large.loading = 'eager';
+    if (!large.hasAttribute('src')) large.src = large.dataset.src;
+    if (pan || active !== 0) large.loading = 'eager';
   }
   pins.forEach((pin,i) => {
     pin.addEventListener('pointerenter',e=>{
