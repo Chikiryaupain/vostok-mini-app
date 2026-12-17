@@ -11,8 +11,9 @@ const previewMotion = location.protocol === 'file:' ||
   (localPreview && new URLSearchParams(location.search).get('motion') === 'full');
 document.documentElement.toggleAttribute('data-preview-motion', previewMotion);
 const total = quest.sectors.length;
-const route = [...quest.sectors, quest.reserve];
-const fresh = () => ({ started: false, opened: 0, pending: false, rewarded: false, finished: false });
+// opened counts fitted parts. A correct answer and a part awaiting
+// installation are durable checkpoints, never two separate rewards.
+const fresh = () => ({ started: false, opened: 0, pending: false, ready: false, rewarded: false, finished: false });
 // The separate local review page never reads or advances a player's saved quest.
 const review = localPreview && window.rafflePreview;
 // If the SDK failed to load in a WebView, never simulate a successful registration.
@@ -33,8 +34,10 @@ function load() {
     if (!saved || !Number.isInteger(saved.opened) || saved.opened < 0 || saved.opened > total) return fresh();
     return {
       opened: saved.opened,
-      started: saved.started === true || saved.opened > 0 || saved.pending === true,
-      pending: saved.pending === true && saved.opened < total,
+      started: saved.started === true || saved.opened > 0 || saved.pending === true || saved.ready === true,
+      pending: saved.pending === true && !saved.ready && saved.opened < total,
+      ready: saved.ready === true && saved.opened < total,
+      celebrated: saved.celebrated === true,
       // The original eight-sector route already granted its prize.
       rewarded: saved.rewarded === true && saved.opened >= 8,
       finished: saved.finished === true,
@@ -53,6 +56,7 @@ function save() {
 
 function initialScreen() {
   if (progress.rewarded) return progress.finished ? 'welcome' : 'reward';
+  if (progress.ready) return 'unlocked';
   if (progress.pending) return 'confirmed';
   if (progress.opened === total) return 'mission';
   return progress.started ? 'map' : 'welcome';
@@ -69,6 +73,7 @@ const go = (next, focus = true) => {
 };
 
 function back() {
+  if (screen === 'map' && mapController?.closeList()) return;
   const prizes = app.querySelector('#prizes[open], #draw-rules[open]');
   if (prizes) {
     prizes.close();
@@ -103,100 +108,25 @@ const earth = `<div class="earth" aria-hidden="true"></div>`;
 const avatar = '<img class="avatar" src="./assets/yvonne-guide.png" width="82" height="82" alt="">';
 const exhibitPhoto = id => `./assets/exhibits/${id}.png`;
 
-function mapArt() {
-  const { halls, stops, links } = quest.map;
-  const labels = { active: 'текущее задание', opened: 'пройдено', locked: 'закрыто' };
-  return `<svg class="floorplan" viewBox="0 0 445 698" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Игровая схема маршрута">
-    <defs>
-      <pattern id="fog" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#254e68"/><path d="M0 0V5" stroke="#47728a" stroke-width="1"/></pattern>
-    </defs>
-    <g aria-hidden="true">${links.map((d, index) =>
-      `<path class="hall-links${index < progress.opened ? ' traversed' : ''}" d="${d}"/>`).join('')}</g>
-    <g aria-hidden="true">${Object.entries(halls).map(([hall, points]) => {
-      const indices = quest.sectors.map((sector, i) => stops[sector.id].hall === hall ? i : -1).filter(i => i >= 0);
-      const current = indices.find(i => sectorStatus(i) === 'active') ?? indices.find(i => sectorStatus(i) === 'locked') ?? indices.at(-1);
-      if (current === undefined) return `<polygon class="hall background-hall" points="${points}"/>`;
-      return `<polygon class="hall ${sectorStatus(current)}" points="${points}" data-action="select:${current}"/>`;
-    }).join('')}</g>
-    <g>
-      ${route.map(({ id, name }, index) => {
-        const reserve = index === total;
-        const status = sectorStatus(index);
-        const showLock = status === 'locked' && !reserve;
-        const tagWidth = showLock ? 46 : 36;
-        const { x, y } = reserve ? { x: 350, y: 606 } : stops[id];
-        return `<g class="room ${status}${reserve ? ' reserve' : ''} ${index === selected ? 'selected' : ''}"
-          transform="translate(${x} ${y})" role="button"
-          tabindex="0" aria-pressed="${index === selected}" data-action="select:${index}"
-          aria-label="${reserve ? 'Резерв' : 'Задание'} ${id}, ${name}, ${labels[status]}">
-          <rect class="stop-hit" x="-42" y="-42" width="84" height="84"/>
-          ${status === 'active' ? '<circle class="stop-beacon" r="32"/>' : ''}
-          ${reserve ? '<rect class="reserve-frame" x="-46" y="-26" width="92" height="52"/>' :
-            `<rect class="stop-tag" x="${-tagWidth / 2}" y="-14" width="${tagWidth}" height="28"/>`}
-          <text class="room-number" text-anchor="middle" x="${showLock ? -8 : 0}" y="${reserve ? -3 : 7}">${id}</text>
-          ${reserve ? '<text class="reserve-text" text-anchor="middle" y="17">РЕЗЕРВ</text>'
-            : showLock ? '<path class="lock" transform="translate(15 0)" d="M-4 -1h8v6h-8z M-2.5 -1v-2.5a2.5 2.5 0 0 1 5 0v2.5"/>' : ''}
-        </g>`;
-      }).join('')}
-      <g aria-hidden="true">
-        <rect class="control-tag" x="278" y="100" width="32" height="83" stroke-dasharray="4 3"/>
-        <text class="control-text" text-anchor="middle" transform="translate(294 142) rotate(-90)" y="4">ЦУП</text>
-      </g>
-      ${progress.opened === 0 ? `<g aria-hidden="true">
-        <path class="entrance-route" d="M75 652V670H39"/>
-        <circle class="entrance-dot" cx="39" cy="670" r="5"/>
-        <text class="entrance-text" x="52" y="684">ВХОД</text>
-      </g>` : ''}
-    </g>
-  </svg>`;
-}
-
-function mapScreen() {
-  return `<section class="screen map-screen">
-    <div class="map-top">
-      <div>
-        ${title('Карта квеста', 'mono map-title')}
-        <div class="counter" role="img" aria-label="Задание ${Math.min(progress.opened + 1, total)} из ${route.length}. Пройдено ${progress.opened}, одно задание в резерве.">
-          <span class="sector-mark" aria-hidden="true"></span>
-          <span>${number(Math.min(progress.opened + 1, total))}<span class="counter-total">/${number(route.length)}</span></span>
-          <span class="sector-sequence" aria-hidden="true">${route.map((_, index) => `<i class="${sectorStatus(index)}"></i>`).join('')}</span>
-        </div>
-      </div>
-      ${button('Сборка <span aria-hidden="true">↗</span>', 'assembly', 'ghost compact')}
-    </div>
-    <div class="map-art">${mapArt()}<span class="map-corners" aria-hidden="true"></span></div>
-    <div class="map-info" aria-live="polite" aria-atomic="true">
-      <div class="map-caption eyebrow mono"><span></span> <strong></strong></div>
-      <h2></h2>
-      <p class="map-location"></p>
-    </div>
-    <div class="actions">${button('К заданию', 'enter-code')}</div>
-  </section>`;
-}
-
-function updateMapSelection(index, focus = false) {
-  selected = index;
-  const stop = route[index];
-  const status = sectorStatus(index);
-  const reserve = index === total;
-  const detail = reserve ? 'Резерв' : { opened: 'Пройдено', locked: 'Закрыто', active: 'Текущее задание' }[status];
-  const location = reserve ? 'Для завершения маршрута достаточно девяти заданий.' : quest.map.stops[stop.id].location;
-  const info = app.querySelector('.map-info');
-  info.querySelector('.map-caption span').textContent = bindShortWords(detail);
-  info.querySelector('.map-caption strong').textContent = stop.id;
-  info.querySelector('h2').textContent = bindShortWords(stop.name);
-  info.querySelector('.map-location').textContent = bindShortWords(location);
-
-  const complete = progress.opened === total;
-  const primary = app.querySelector('.primary-dock .primary');
-  primary.dataset.action = complete ? 'mission' : status === 'active' ? 'enter-code' : 'active-sector';
-  primary.textContent = bindShortWords(complete ? 'Перейти в ЦУП' : status === 'active' ? 'К заданию' : 'К текущему заданию');
-  for (const room of app.querySelectorAll('.floorplan .room')) {
-    const active = room.dataset.action === 'select:' + index;
-    room.classList.toggle('selected', active);
-    room.setAttribute('aria-pressed', String(active));
-    if (active && focus) room.focus({ preventScroll: true });
+let mapController;
+let restoreSwipes = false;
+function syncMapSwipes() {
+  // Protect vertical pans from Telegram's swipe-to-collapse while on the map.
+  // Leave the host's own gesture settings intact on all other screens.
+  if (!inTelegram || !telegram.isVersionAtLeast?.('7.7') ||
+      !telegram.disableVerticalSwipes || !telegram.enableVerticalSwipes) return;
+  if (screen === 'map' && !restoreSwipes && telegram.isVerticalSwipesEnabled !== false) {
+    telegram.disableVerticalSwipes();
+    restoreSwipes = true;
+  } else if (screen !== 'map' && restoreSwipes) {
+    telegram.enableVerticalSwipes();
+    restoreSwipes = false;
   }
+}
+
+const mapScreen = () => QuestAtlas.view();
+function updateMapSelection(index, focus = false) {
+  mapController?.select(index, focus);
 }
 
 function codeScreen() {
@@ -275,15 +205,11 @@ function statusMark(kind) {
 }
 
 function statusScreen(kind) {
-  const sector = quest.sectors[progress.opened - 1];
   const messages = {
     confirmed: { title: 'Данные успешно<br>подтверждены', credit: 'Доступ разрешён',
       body: 'Ты верно ответил на вопрос.<br>Открой сектор, чтобы получить<br>ещё одну деталь «Востока».', button: 'Открыть сектор', action: 'unlock' },
     incorrect: { title: 'Этот код<br>не подошёл', credit: 'Можно повторить',
       body: 'Прочитай вопрос Ивонны,<br>сверь ответ у экспоната<br>и введи четыре цифры ещё раз.', button: 'Попробовать ещё раз', action: 'retry' },
-    unlocked: { tag: 'Новая область', title: `Сектор ${sector?.id ?? ''}<br>открыт`, credit: '<b>+1</b> сектор',
-      body: `Ты получил деталь ракеты:<br>«${sector?.part}».<br>Следующий сектор — на карте.`,
-      button: 'Продолжить', action: progress.opened === total ? 'mission' : 'next-sector' },
     mission: { tag: 'Операция «Восток»', title: 'Миссия успешно<br>выполнена', credit: '<b>100%</b> прогресс',
       body: 'Все детали «Востока» в сборе.<br>Запусти ракету в ЦУП<br>и забери награду.',
       button: 'Получить награду', action: 'claim' },
@@ -300,41 +226,9 @@ function statusScreen(kind) {
       <p>${result.body}</p>
     </div>
     <div class="actions">
-      <p class="eyebrow mono result-footer">${kind === 'unlocked' ? `<svg class="credit-stripes" width="51" height="12" viewBox="0 0 42.5 10" fill="currentColor" aria-hidden="true">
-        <path d="M7.5 0 0 10h8l7.5-10Z"/><path d="M21 0l-7.5 10h8L29 0Z"/><path d="M34.5 0 27 10h8l7.5-10Z"/>
-      </svg>` : ''}<span class="sector-credit">${result.credit}</span></p>
+      <p class="eyebrow mono result-footer"><span class="sector-credit">${result.credit}</span></p>
       ${button(result.button, result.action)}
     </div>
-  </section>`;
-}
-
-function assemblyScreen() {
-  return `<section class="screen assembly">
-    <div class="card assembly-header">
-      <div class="assembly-count">
-        <span class="eyebrow mono">Детали</span>
-        <span class="part-total"><strong>${number(progress.opened)}</strong> / ${number(total)}</span>
-      </div>
-      ${title('Сборка ракеты')}
-      <div role="progressbar" aria-label="Сборка ракеты" aria-valuenow="${progress.opened}" aria-valuemin="0" aria-valuemax="${total}" class="assembly-meter">
-        ${quest.sectors.map((_, index) => `<span class="${index < progress.opened ? 'collected' : ''}"></span>`).join('')}
-        <span class="reserve" aria-hidden="true"></span>
-      </div>
-    </div>
-    <ol class="parts">
-      ${quest.sectors.map(({ id, part }, index) => {
-        const found = index < progress.opened;
-        return `<li class="card ${found ? 'collected' : 'locked'}"><small class="eyebrow mono">Сектор ${id}</small>
-          <strong>${found ? part : 'Под замком'}</strong>
-          <span class="part-caption">${found ? '<span class="part-check" aria-hidden="true">✓</span> Получена' : 'Открой сектор ' + id}</span></li>`;
-      }).join('')}
-      <li class="card reserve">
-        <small class="eyebrow mono">Сектор ${quest.reserve.id}</small>
-        <strong>Неизвестная деталь</strong>
-        <span class="part-caption">Резерв</span>
-      </li>
-    </ol>
-    <div class="actions">${button('Вернуться к карте', 'map')}</div>
   </section>`;
 }
 
@@ -410,9 +304,9 @@ const views = {
     <div class="card instructions-card">
       <h2 class="eyebrow mono">Цели операции <img src="./assets/stripes.svg" alt=""></h2>
       <ol>
-        <li><span>Найди открытый сектор на карте и нажми на область</span></li>
-        <li>Найди экспонат по фотографии и прочитай вопрос Ивонны</li>
-        <li>Введи ответ из четырёх цифр, чтобы открыть сектор и получить деталь ракеты</li>
+        <li><span>Выбери золотую метку на карте. Карту можно двигать и приближать двумя пальцами.</span></li>
+        <li>Найди экспонат по фотографии и прочитай вопрос Ивонны.</li>
+        <li>Введи четыре цифры, открой сектор и установи деталь ракеты.</li>
       </ol>
       <p>Ответь на девять вопросов, собери ракету и запусти её в ЦУП.</p>
     </div>
@@ -422,10 +316,10 @@ const views = {
   code: codeScreen,
   confirmed: () => statusScreen('confirmed'),
   incorrect: () => statusScreen('incorrect'),
-  unlocked: () => statusScreen('unlocked'),
+  unlocked: Assembly.unlocked,
   mission: () => statusScreen('mission'),
   reward: () => statusScreen('reward'),
-  assembly: assemblyScreen,
+  assembly: Assembly.overview,
   ...raffle?.views,
 };
 
@@ -522,6 +416,9 @@ function closeAnswer() {
 }
 
 function render(animate = true) {
+  Assembly.dispose();
+  mapController?.dispose();
+  mapController = null;
   codeViewport.disconnect();
   codeScreenHeight = 0;
   dockSize.disconnect();
@@ -540,7 +437,9 @@ function render(animate = true) {
   const primary = app.querySelector('.screen .button.primary');
   app.querySelector('.primary-dock').prepend(primary);
   raffle?.afterRender();
-  if (screen === 'map') updateMapSelection(selected);
+  if (screen === 'map') mapController = QuestAtlas.mount();
+  syncMapSwipes();
+  if (screen === 'assembly' || screen === 'unlocked') Assembly.mount();
   if (screen === 'map' && animate && progress.opened < total && !progress.pending && !navigator.connection?.saveData) {
     const photo = new Image();
     photo.fetchPriority = 'low';
@@ -562,6 +461,11 @@ function render(animate = true) {
   measureDock(dock);
   dockSize.observe(dock);
   if (screen === 'code') syncCode();
+  if (screen === 'mission' && !progress.celebrated) {
+    progress.celebrated = true;
+    save();
+    celebrateMission();
+  }
 }
 
 function syncCode() {
@@ -638,6 +542,7 @@ function celebrateMission() {
 }
 
 function restart(firstScreen = 'welcome') {
+  QuestAtlas.reset();
   progress = fresh();
   selected = 0;
   code = '';
@@ -647,10 +552,6 @@ function restart(firstScreen = 'welcome') {
 
 function handleAction(action) {
   if (raffle?.action(action)) return;
-  if (action.startsWith('select:')) {
-    updateMapSelection(Number(action.split(':')[1]), true);
-    return;
-  }
   switch (action) {
     case 'prizes': showPrizes(); break;
     case 'close-prizes': app.querySelector('#prizes')?.close(); break;
@@ -666,6 +567,7 @@ function handleAction(action) {
     case 'enter-code':
       if (progress.opened === total) break;
       haptic('light');
+      if (progress.ready) { go('unlocked'); break; }
       if (progress.pending) { go('confirmed'); break; }
       code = '';
       go('code');
@@ -679,17 +581,23 @@ function handleAction(action) {
       break;
     case 'unlock':
       if (!progress.pending || progress.opened === total) break;
-      progress.opened += 1;
+      progress.ready = true;
       progress.pending = false;
-      selected = progress.opened - 1;
+      selected = progress.opened;
       save();
       code = '';
-      go(progress.opened === total ? 'mission' : 'unlocked');
-      if (screen === 'mission') celebrateMission();
-      else haptic('success');
+      go('unlocked');
+      haptic('success');
+      break;
+    case 'install':
+      if (screen === 'unlocked' && progress.ready && progress.opened < total) Assembly.install();
+      break;
+    case 'resume-install':
+      if (progress.ready) go('unlocked');
       break;
     case 'next-sector':
       selected = Math.min(progress.opened, total - 1);
+      QuestAtlas.follow();
       go('map');
       break;
     case 'active-sector':
@@ -739,11 +647,7 @@ app.addEventListener('keydown', event => {
     event.preventDefault();
     return;
   }
-  if (event.key !== 'Enter' && event.key !== ' ') return;
-  const room = event.target.closest('.room');
-  if (!room) return;
-  event.preventDefault();
-  handleAction(room.dataset.action);
+  if (event.key === 'Escape' && screen === 'map') mapController?.closeList();
 });
 
 app.addEventListener('input', event => {

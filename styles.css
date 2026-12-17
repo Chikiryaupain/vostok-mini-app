@@ -264,10 +264,10 @@ header {
 .prize-badge::before {
   content: "";
   position: absolute;
-  inset: 34% 9% 7%;
+  inset: 33% 9% 7%;
   border: 3px solid var(--panel);
-  border-radius: 20px 20px 12px 12px;
-  transform: rotate(-5deg) skewX(-10deg);
+  border-radius: 38% 38% 24% 24% / 48% 48% 30% 30%;
+  transform: rotate(-5deg);
   box-shadow: 0 3px 4px #0e2f4640;
   background: repeating-linear-gradient(-55deg, #fff3 0 1px, transparent 1px 5px), var(--gold);
 }
@@ -289,16 +289,16 @@ header {
   color: var(--panel);
   background: var(--panel);
   transform: rotate(-5deg);
-  clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%);
+  border-radius: 999px;
   isolation: isolate;
 }
 .prize-label::before {
   content: "";
   position: absolute;
-  inset: 2px 3px;
+  inset: 2.5px;
   z-index: -1;
   background: var(--ink);
-  clip-path: inherit;
+  border-radius: inherit;
 }
 .prize-badge:active { transform: scale(.97); }
 .prizes {
@@ -440,85 +440,6 @@ header {
   color: var(--background);
   font: 700 11px/1 var(--mono);
 }
-
-.app-shell[data-screen="map"] {
-  padding-top: max(12px, var(--safe-top));
-  padding-bottom: calc(18px + var(--safe-bottom));
-  --map-gap: 11px;
-  --map-toolbar: 66px;
-}
-.app-shell[data-screen="map"] header { min-height: 48px; margin-bottom: var(--map-gap); }
-.app-shell[data-screen="map"] .primary-dock { padding-top: var(--map-gap); }
-.map-screen {
-  --map-heading-size: clamp(29px, 9vw, 39px);
-  --map-caption-space: calc(78px + 2 * var(--map-heading-size));
-  gap: var(--map-gap);
-  padding-inline: 2px;
-}
-.map-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.map-title { font: 600 12px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #e9f2f4; }
-.counter { display: flex; align-items: center; gap: 9px; font: 600 18px/1 var(--mono); margin-top: 7px; }
-.counter-total { color: #c6dce6; }
-.sector-sequence { display: inline-flex; gap: 3px; margin-left: 3px; }
-.sector-sequence i { width: 4px; height: 5px; background: #7994a5; }
-.sector-sequence .opened { background: #abdccc; }
-.sector-sequence .active { background: var(--gold); }
-.map-art {
-  position: relative;
-  min-height: 0;
-  border: 1px solid #b0d7e055;
-  background: linear-gradient(#afdaed17 1px, transparent 1px), linear-gradient(90deg, #afdaed17 1px, transparent 1px);
-  background-size: 20px 20px;
-  background-color: #123750bf;
-}
-.map-corners {
-  position: absolute;
-  inset: -1px;
-  pointer-events: none;
-  border: 1px solid #e2edf0;
-  mask: linear-gradient(black, black) top left, linear-gradient(black, black) top right,
-    linear-gradient(black, black) bottom left, linear-gradient(black, black) bottom right;
-  mask-size: 13px 13px;
-  mask-repeat: no-repeat;
-}
-.floorplan { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hall-links { fill: none; stroke: #7397aa; stroke-width: 2; stroke-linejoin: round; }
-.hall-links.traversed { stroke: #9ed8c4; }
-.floorplan .room, .floorplan .hall[data-action] { cursor: pointer; }
-.floorplan .hall { stroke-width: 1.3; }
-.floorplan .hall.locked, .floorplan .background-hall { fill: url(#fog); stroke: #79a0b7; }
-.floorplan .background-hall { opacity: .7; }
-.floorplan .hall.opened { fill: #245a5a; stroke: #91d5bd; }
-.floorplan .hall.active { fill: #335e76; stroke: #aac3ce; }
-.floorplan .stop-hit { fill: transparent; }
-.floorplan .stop-beacon { fill: #ffbe3e33; stroke: var(--gold); stroke-dasharray: 4 5; }
-.floorplan .stop-tag { fill: #193d56; stroke: #799bad; stroke-width: 1; }
-.floorplan .opened .stop-tag { fill: #245a5a; stroke: #91d5bd; }
-.floorplan .active .stop-tag { fill: var(--gold); stroke: var(--gold); stroke-width: 1.6; }
-.floorplan .reserve-frame { fill: #193d56; stroke: #b3c9d5; stroke-dasharray: 4 4; }
-.floorplan .reserve-text { font: 600 19px var(--mono); letter-spacing: .06em; fill: #d0e4ea; }
-.floorplan .room.selected :is(.reserve-frame,.stop-tag) { stroke: #fff4dd; stroke-width: 1.8; }
-.floorplan .room.selected.active .stop-tag { stroke: var(--gold); }
-.floorplan .room:focus { outline: none; }
-.floorplan .room:focus-visible :is(.reserve-frame,.stop-tag) { stroke: #fff2a2; stroke-width: 3; }
-.floorplan .room-number { font: 500 20px var(--body); font-variant-numeric: tabular-nums; fill: #b7f2d2; }
-.floorplan .room.locked .room-number { fill: #e9f2f4; }
-.floorplan .active .room-number { font-weight: 600; fill: var(--ink); }
-.floorplan .lock { fill: none; stroke: #c6dce6; stroke-width: 1.35; stroke-linejoin: round; }
-.floorplan .control-tag { fill: #224760; stroke: var(--gold); stroke-width: 1; }
-.floorplan .control-text { fill: var(--gold); font: 700 15px var(--mono); }
-.entrance-route { fill: none; stroke: #fff4dd; stroke-width: .8; stroke-dasharray: 1 4; }
-.entrance-dot { fill: white; stroke: #8baabc; stroke-width: 3; }
-.entrance-text { font: 700 19px var(--mono); letter-spacing: .065em; }
-.entrance-text { fill: #fff; }
-.map-info { min-height: var(--map-caption-space); padding: 8px 0 3px; }
-.map-info .map-location {
-  width: fit-content; margin: 7px 0 0;
-  font-size: 14px; line-height: 1.3; color: #e4f0f3;
-}
-.map-caption { color: #e4f0f3; font: 600 11px/1.2 var(--mono); letter-spacing: .1em; }
-.map-caption strong { font: inherit; color: var(--gold); }
-.map-info h2 { margin-top: 9px; font: 400 var(--map-heading-size)/.97 var(--display); letter-spacing: .01em; text-transform: uppercase; }
 
 .code-entry { position: relative; display: grid; gap: 14px; margin-top: auto; }
 .code-field { position: relative; border-radius: 12px; }
@@ -757,13 +678,6 @@ html[data-motion="on"] [data-enter] .sector-credit {
 .screen-scroll > .briefing { display: grid; grid-template-rows: minmax(100px, 1fr) auto; }
 .briefing .earth { min-height: 0; aspect-ratio: auto; }
 .briefing .briefing-card { flex: none; }
-.screen-scroll > .map-screen {
-  /* The floor plan uses the device viewport, independently of the selected caption. */
-  --map-height: clamp(334px, min(55cqh, calc(100cqh - var(--map-toolbar) - var(--map-caption-space) - 154px)), 560px);
-  display: grid;
-  align-content: start;
-  grid-template-rows: var(--map-toolbar) var(--map-height) auto;
-}
 .briefing-card h1 { font-size: 26.8125px; }
 .briefing-card p { font-size: 16.5px; margin-top: 10px; color: var(--panel-text); }
 .briefing-card .eyebrow.mission-label {
@@ -813,17 +727,6 @@ html[data-motion="on"] [data-enter] .sector-credit {
   .welcome-intro { margin-inline: -12px; }
 }
 .primary-dock:empty { display: none; }
-.map-top .button.compact {
-  display: flex; align-items: center; gap: 13px; padding-inline: 15px;
-  border: 1px solid #a8c3d1; border-radius: 4px; background: #19394996;
-  font: 13px var(--button);
-}
-.map-top .compact span { color: var(--text); font: 17px var(--mono); }
-@container (max-height: 755px) {
-  .app-shell[data-screen="map"] header { min-height: 42px; margin-bottom: 9px; }
-  .screen-scroll > .map-screen { --map-gap: 9px; --map-toolbar: 58px; --map-heading-size: 30px; }
-  .app-shell[data-screen="map"] .primary-dock { padding-top: 9px; }
-}
 .primary-dock { flex: none; padding-top: 10px; }
 .app-shell header { flex: none; }
 .screen .actions:empty { display: none; }

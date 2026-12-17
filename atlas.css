@@ -1,0 +1,167 @@
+/* Expedition chart. Labels are real buttons kept at screen scale. */
+:root{--chart-edge:#b0d7e047;--chart-ink:#102b3b;--chart-dark:#0a1b26;--chart-grid:radial-gradient(circle,#8ca2ac66 .85px,transparent 1.1px) 50% 50% / 18px 18px}
+.app-shell[data-screen="map"]{
+  --inset:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  padding-inline:var(--inset);
+  background:linear-gradient(180deg,#173f59bf, var(--chart-dark) 26%,var(--chart-dark)),var(--grain),var(--background);
+}
+.app-shell[data-screen="map"] > .screen-scroll{margin-inline:calc(-1 * var(--inset))}
+.app-shell[data-screen="map"] header,.map-top{margin-inline:var(--inset)}
+.app-shell[data-screen="map"] header{min-height:48px;margin-bottom:8px}
+.app-shell[data-screen="map"] .primary-dock{padding-top:10px}
+.screen-scroll > .map-screen{
+  display:grid;flex:1 0 0;
+  grid-template-rows:48px minmax(0,1fr) 118px;
+  min-height:calc(48px + 365px + 118px);
+  gap:0;
+}
+.map-top{display:flex;align-items:center;justify-content:space-between}
+.map-title{font:400 clamp(30px,9vw,40px)/1 var(--display);letter-spacing:.015em}
+.build-link{
+  height:44px;background:#102b3b80;border:1px solid #b0d7e06b;border-radius:28px;
+  padding:0 12px 0 15px;display:flex;align-items:center;gap:10px;
+  font:600 14px/1 var(--body);color:var(--text)
+}
+.build-link b{font:400 14px/1 var(--button);color:var(--gold)}
+.map-art{
+  position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;
+  background:radial-gradient(ellipse at 48% 54%,var(--chart-ink),transparent 74%)
+}
+.map-art [hidden]{display:none}
+.map-art::before{
+  content:"";position:absolute;inset:0;opacity:.42;pointer-events:none;
+  background:var(--chart-grid);
+}
+.map-toolbar,.map-nav{position:absolute;pointer-events:none;z-index:3;inset:10px}
+.map-toolbar{
+  display:flex;gap:3px;inset:8px var(--inset) auto;
+  padding:3px;height:46px;pointer-events:auto;
+  border-radius:26px;border:1px solid var(--chart-edge);background:#0a1b26eb
+}
+.map-zoom,.map-nav>button{
+  pointer-events:auto;border:1px solid #b0d7e044;border-radius:25px;background:#0a1b26eb
+}
+.map-art button{
+  -webkit-tap-highlight-color:transparent;
+  font:600 13px/1.1 var(--body);color:var(--text);padding:0 13px;min-height:44px;
+}
+.map-art :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.map-toolbar button{
+  flex:1;border:0;border-radius:22px;background:transparent;
+  min-height:44px;margin-block:-3px;position:relative;
+  font-size:15px;color:var(--muted)
+}
+.map-toolbar button[aria-pressed=true]{color:var(--ink);isolation:isolate}
+.map-toolbar button[aria-pressed=true]::before{
+  content:"";position:absolute;inset:3px 0;border-radius:22px;
+  background:var(--panel);z-index:-1
+}
+.map-nav{top:auto;inset-inline:var(--inset);height:44px;display:flex;gap:6px;align-items:end}
+.map-nav>button{min-width:44px}
+.map-nav button[data-control="tilt"]{padding:0;font:500 14px/1 var(--mono)}
+.map-zoom{position:absolute;bottom:0;right:0;display:grid;border-radius:23px}
+.map-zoom button{border:0;background:transparent;min-width:44px;font:400 24px/1 var(--body)}
+.map-zoom button+button{border-top:1px solid #b0d7e044}
+.map-zoom button:disabled{opacity:.42}
+.map-zoom button:active,.map-nav>button:active,.list-toggle:active{color:var(--gold)}
+.map-pane{position:absolute;inset:0;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.map-pane.moving,.map-pane.moving *{cursor:grabbing}
+.map-world{position:absolute;inset:0 auto auto 0;transform-origin:0 0;pointer-events:none;}
+.map-world canvas{display:block;width:100%;height:100%}
+.map-labels{position:absolute;inset:0;pointer-events:none}
+.map-art .map-pin,.map-place{position:absolute;left:0;top:0;white-space:nowrap}
+.map-art .map-pin{
+  display:grid;place-items:center;min-width:44px;height:44px;
+  pointer-events:auto;touch-action:none;background:transparent;border:0;padding:0;
+  color:var(--muted);font:600 13px/1 var(--mono);z-index:1
+}
+.map-art .map-pin[aria-pressed="true"],.map-art .map-pin.active{z-index:2}
+.map-pin span{
+  display:grid;place-items:center;min-width:30px;padding:0 3px;height:30px;border-radius:50%;
+  background:#102b3bf5;box-shadow:0 2px 6px #0e2f4666;
+  border:1.5px solid #b0d7e0;transition:border-color .15s,background .15s
+}
+.map-pin.opened span{background:var(--panel);color:var(--ink);border-color:var(--panel)}
+.map-pin.active span{width:34px;height:34px;background:var(--gold);border:2px solid var(--panel);color:var(--ink);font-size:15px}
+.map-pin[aria-pressed="true"] span{outline:2px solid var(--gold);outline-offset:3px}
+.map-pin.active[aria-pressed="true"] span{outline:1.5px solid var(--gold);box-shadow:0 0 17px #ffbe3e99}
+.map-pin.partner-pin span{
+  border-radius:15px;padding:0 10px;height:25px;
+  position:relative;
+  font:500 14px/1 var(--body);letter-spacing:-.03em;
+  color:var(--gold);background:#102b3b;border:1px solid var(--gold)
+}
+.partner-room{position:absolute;inset:0 auto 0 -42px;width:47px}
+.partner-pin::before{
+  content:"";height:1px;width:27px;background:var(--gold);position:absolute;left:-23px;top:50%
+}
+.partner-pin::after{
+  content:"";width:6px;height:6px;border-radius:50%;background:var(--gold);
+  position:absolute;left:-25px;top:calc(50% - 3px);box-shadow:0 0 0 3px #102b3bc4
+}
+.map-place{
+  color:var(--muted);font:500 11.5px/1.1 var(--body);
+  background:#0a1b26cf;border:1px solid #b0d7e033;border-radius:14px;padding:4px 7px;
+}
+.map-entry::before{
+  content:"";position:absolute;right:100%;top:50%;
+  width:var(--leader,15px);height:1px;background:var(--muted)
+}
+.map-info{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+  border-top:1px solid var(--chart-edge);border-radius:24px 24px 0 0;
+  padding:4px var(--inset) 0;
+  background:linear-gradient(#254e6880,transparent)
+}
+.stop-copy{min-width:0}
+.stop-image{width:22.5%;max-width:92px;aspect-ratio:1;object-fit:cover;border-radius:15px;border:1px solid #b0d7e06b}
+.stop-image.partner-image{object-fit:contain;background:var(--paper)}
+.map-caption{display:flex;gap:8px;align-items:center;font:600 11px/1.2 var(--mono);letter-spacing:.05em}
+.map-caption b{color:var(--gold);font:inherit}
+.map-info h2{margin-top:5px;letter-spacing:.01em;font:400 clamp(24px,6.85vw,27px)/1 var(--display);text-wrap:balance}
+.map-info .partner-name{font:500 .84em/1 var(--body);letter-spacing:-.04em}
+.map-location{margin-top:4px;color:var(--muted);font:400 14px/1.22 var(--body)}
+.route-list{position:absolute;inset:62px var(--inset) 8px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.route-list button{
+  display:grid;width:100%;grid-template-columns:34px 1fr;align-items:center;gap:12px;
+  min-height:68px;padding:10px;border:0;border-bottom:1px solid #b0d7e033;
+  text-align:left;background:transparent;font:600 15px/1.16 var(--body)
+}
+.route-list button[aria-pressed="true"]{background:#254e6880;border-radius:14px;border-color:transparent}
+.route-list strong{font:500 15px/1 var(--mono);color:var(--gold);text-align:center}
+.route-list small{display:block;margin-top:5px;color:var(--muted);font:400 13px/1.15 var(--body)}
+@container (max-height:755px){
+  .app-shell[data-screen="map"] header{min-height:44px;margin-bottom:3px}
+  .screen-scroll > .map-screen{grid-template-rows:44px minmax(0,1fr) 110px;min-height:478px}
+  .app-shell[data-screen="map"] .primary-dock{padding-top:6px}
+  .map-info h2{font-size:24px}
+}
+@container (max-width:336px){
+  .map-info{gap:7px}
+  .map-info h2{font-size:22.5px}
+  .map-caption{font-size:10px}
+  .map-location{font-size:13px}
+  .map-title{font-size:30px}
+  .map-art .map-pin.partner-pin{padding:0}
+  .map-art button{padding-inline:10px}
+  .map-art .map-pin{padding:0}
+}
+@container (max-width:305px){
+  .stop-image{display:none}
+  .build-link{padding-inline:10px;gap:6px}
+}
+@container (max-height:635px){
+  .screen-scroll > .map-screen{grid-template-rows:44px minmax(0,1fr) 84px;min-height:406px}
+  .map-info{padding-top:2px}
+  .map-info h2{font-size:20px;margin-top:3px}
+  .map-nav{bottom:6px}
+  .app-shell[data-screen="map"] .primary{min-height:48px;height:48px}
+  .app-shell[data-screen="map"] header{min-height:40px;margin-bottom:0}
+  .map-toolbar{top:4px}
+  .map-info .map-location{font-size:12px;margin-top:3px}
+  .map-info .stop-image{display:none}
+  .map-art .map-pin span{font-size:12px;min-width:24px;height:24px}
+  .map-art .map-pin.active span{width:28px;height:28px}
+  .map-art .partner-pin span{font-size:14px}
+  [data-screen="map"] .map-title{font-size:28px}
+}

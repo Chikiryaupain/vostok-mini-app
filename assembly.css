@@ -1,0 +1,55 @@
+.app-shell:is([data-screen="assembly"],[data-screen="unlocked"]) header{min-height:48px}
+.screen-scroll > .hangar{
+  display:grid;flex:1 0 0;min-height:410px;gap:clamp(10px,2.2cqh,20px);
+  grid-template-rows:auto minmax(200px,1fr) auto;
+  padding:clamp(6px,1.3cqh,13px) 0 10px;
+}
+.hangar-intro,.payload{text-align:center}
+.hangar-intro h1{
+  font:400 clamp(36px,11vw,49px)/1 var(--display);
+  text-transform:uppercase;letter-spacing:.015em;margin-top:8px;
+}
+.hangar-intro .mission-label{
+  color:var(--gold);font:500 12px/1.3 var(--mono);
+  display:inline-flex;align-items:center;gap:8px;letter-spacing:.1em;
+}
+.hangar-intro .mission-label::before{background-image:url("./assets/sector-mark.svg#gold")}
+.launchpad,.assembly .assembly-header{
+  border-radius:22px;border:1px solid var(--chart-edge);
+  background:linear-gradient(#14354a80,#14354a80),var(--chart-grid),
+    radial-gradient(ellipse at 50% 55%,var(--background),var(--chart-ink) 84%);
+}
+.launchpad{display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+.projection{min-height:0;position:relative;margin:14px 12px 4px}
+.vehicle{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.inventory{padding:9px 18px 18px}
+.inventory-line{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;
+  color:var(--muted);font:500 14px/1.1 var(--body)
+}
+.inventory .part-total{font:400 16px/1 var(--button)}
+.inventory .part-total strong{font:400 21px/1 var(--button)}
+.inventory .assembly-meter span{background:#7994a580}
+.inventory .assembly-meter span.collected{background:var(--gold)}
+.payload .eyebrow{color:var(--gold);font-size:12px}
+.installed .payload .eyebrow{color:#90efc5}
+.payload h2{margin-top:5px;font:600 clamp(21px,6.2vw,27px)/1.16 var(--body);letter-spacing:-.025em}
+.assembly .assembly-header{position:relative;grid-template-columns:1fr 38%;grid-template-rows:1fr auto auto;min-height:230px}
+.assembly-header .vehicle{inset:10px 0 auto auto;width:42%;height:calc(100% - 48px)}
+.assembly .assembly-header h1{max-width:none;grid-column:1;align-self:end;font-size:clamp(33px,10.5vw,47px)}
+.assembly-header .assembly-meter{grid-column:1/-1}
+.assembly .parts .available{border:2px solid var(--gold);background:var(--panel)}
+.parts li:last-child:nth-child(odd){grid-column:1/-1}
+@container(max-width:330px){
+  .parts li{padding:12px 10px}
+  .parts li strong{font-size:16px}
+}
+@container(max-height:680px){
+  .screen-scroll > .hangar{gap:9px;padding-block:4px;min-height:374px}
+  .hangar-intro h1{font-size:34px;margin-top:4px}
+  .inventory{padding:4px 14px 12px}
+  .payload h2{font-size:20px;margin-top:4px}
+  .projection{margin:8px 0 0}
+  .inventory-line{margin-bottom:6px}
+  .app-shell[data-screen="unlocked"] .primary{min-height:54px}
+}
