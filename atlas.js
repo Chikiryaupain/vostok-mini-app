@@ -19,23 +19,14 @@ const QuestAtlas = (() => {
         </button>
       </div>
       <div class="map-art">
-        <div class="map-toolbar" role="group" aria-label="Вид маршрута">
-          <button type="button" class="chart-toggle" aria-pressed="true" aria-controls="route-chart">Карта</button>
-          <button type="button" class="list-toggle" aria-pressed="false" aria-controls="route-list">Список</button>
-        </div>
-        <div id="route-chart" class="map-pane" role="group" tabindex="0" aria-label="План музея. Стрелки перемещают карту, плюс и минус меняют масштаб.">
+        <div class="map-pane" role="group" tabindex="0" aria-label="План музея. Стрелки перемещают карту, плюс и минус меняют масштаб.">
           <div class="map-world"></div>
           <div class="map-labels"></div>
         </div>
         <div class="map-nav">
-          <div class="map-zoom">
-            <button type="button" data-control="more" aria-label="Приблизить">+</button>
-            <button type="button" data-control="less" aria-label="Отдалить">−</button>
-          </div>
           <button type="button" data-control="fit" aria-label="Показать весь маршрут">Вся карта</button>
           <button type="button" data-control="tilt"></button>
         </div>
-        <div id="route-list" class="route-list" hidden></div>
       </div>
       <div class="map-info" aria-live="polite" aria-atomic="true"></div>
       <div class="actions">${button('К заданию', 'enter-code')}</div>
@@ -44,14 +35,11 @@ const QuestAtlas = (() => {
   function mount(){
     const area=app.querySelector('.map-art'), pane=area.querySelector('.map-pane');
     const world=pane.querySelector('.map-world'), labels=pane.querySelector('.map-labels');
-    const list=area.querySelector('#route-list'), toggle=area.querySelector('.list-toggle');
-    const chart=area.querySelector('.chart-toggle');
-    const nav=area.querySelector('.map-nav'), tilt=nav.querySelector('[data-control=tilt]');
-    const more=nav.querySelector('[data-control=more]'), less=nav.querySelector('[data-control=less]');
+    const tilt=area.querySelector('[data-control=tilt]');
     const info=app.querySelector('.map-info'), primary=app.querySelector('.primary-dock .primary');
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     let model, width, height, unit, midY, zoom=1, dx=0, dy=0, key;
-    let pins=[], captions=[], movement=0, refresh=0, onList=false, disposed=false;
+    let pins=[], captions=[], movement=0, refresh=0, disposed=false;
     const surface=document.createElement('canvas');
     world.append(surface);
     let quality=0;
@@ -59,7 +47,7 @@ const QuestAtlas = (() => {
       // Downsample the projected geometry at the display resolution. A few
       // discrete detail levels keep the small walls crisp without painting
       // tens of thousands of triangles on every movement.
-      const k=Math.min(model.canvas.width/model.w,unit*Math.min(2.5,devicePixelRatio||1)*(zoom>2.25?4:zoom>1.25?2:1));
+      const k=Math.min(model.canvas.width/model.w,unit*Math.max(1.7,Math.min(2.5,devicePixelRatio||1))*(zoom>2.25?4:zoom>1.25?2:1));
       if(k===quality)return;
       quality=k;
       surface.width=Math.round(model.w*k);
@@ -70,7 +58,7 @@ const QuestAtlas = (() => {
     }
     const pointers=new Map();
     const maxZoom=5;
-    const xy=({x,y})=>model.point(x,y);
+    const xy=({x,z})=>model.point(x,z);
     const screenPos=([x,y])=>[width/2+dx+(x-model.w/2)*unit*zoom,midY+dy+(y-model.h/2)*unit*zoom];
     function constrain(){
       const boundX=(model.w*unit*zoom+width)*.5-width*.30;
@@ -81,23 +69,61 @@ const QuestAtlas = (() => {
     function remember(){
       if(model && unit)memory.set(key,{zoom,x:dx/unit,y:dy/unit});
     }
+    // The projected distance between two exhibits can be smaller than a
+    // fingertip at 1×. Separate their badges, keeping a leader to each anchor.
+    let lastScale=0;
+    function layoutPins(){
+      const scale=unit*zoom;
+      if(lastScale===scale)return;
+      lastScale=scale;
+      for(const pin of pins){
+        pin.x=pin.pos[0]*scale;
+        pin.y=pin.pos[1]*scale;
+        pin.ox=0;
+        pin.oy=pin.i===-1?-21:0;
+      }
+      for(let pass=0;pass<8;pass++){
+        let moved=false;
+        for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){
+          const a=pins[i],b=pins[j];
+          const x=a.x+a.ox-b.x-b.ox,y=a.y+a.oy-b.y-b.oy;
+          const d=Math.hypot(x,y)||1, gap=b.i===-1?55:45;
+          if(d>=gap-.05)continue;
+          const shift=(gap-d)/d*.5;
+          a.ox+=x*shift;a.oy+=y*shift;b.ox-=x*shift;b.oy-=y*shift;
+          moved=true;
+        }
+        if(!moved)break;
+      }
+      for(const {el,ox,oy} of pins){
+        const len=Math.hypot(ox,oy);
+        el.style.setProperty('--leader',len+'px');
+        el.style.setProperty('--bearing',Math.atan2(-oy,-ox)+'rad');
+      }
+    }
     function paint(){
       if(disposed || !width || !height)return;
       constrain();
       const [x,y]=screenPos([0,0]);
       raster();
       world.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+zoom+')';
-      const occupied=[[0,0,width,56],[width-62,height-108,width,height],[0,height-54,160,height]];
+      layoutPins();
+      const occupied=[[0,height-56,160,height]];
       for(const pin of pins){
         let [u,v]=screenPos(pin.pos);
-        if(pin.i===-1)u+=53;
+        u+=pin.ox;v+=pin.oy;
         pin.el.style.transform='translate3d('+Math.round(u)+'px,'+Math.round(v)+'px,0) translate(-50%,-50%)';
-        const half=pin.i===-1?36:20;
+        const half=pin.i===-1?32:20;
+        const outside=u<half||u>width-half||v<18||v>height-21||
+          (u-half<160&&v>height-72);
+        pin.el.classList.toggle('outside',outside);
+        if(outside)continue;
         occupied.push([u-half,v-20,u+half,v+20]);
       }
       for(const label of captions){
         const [u,v]=screenPos(label.pos);
-        const x=u+label.x,y=v+label.y,hw=label.hw;
+        const x=u+label.x,hw=label.hw;
+        const y=v+label.y+(label.entry&&!overhead?28*clamp((1.6-zoom)/.6,0,1):0);
         const skip=zoom<label.min || x-hw<4 || x+hw>width-4 || y<13 || y>height-12 ||
           occupied.some(([l,t,r,b])=>x+hw>l&&x-hw<r&&y+12>t&&y-12<b);
         if(label.el.hidden!==skip)label.el.hidden=skip;
@@ -106,8 +132,6 @@ const QuestAtlas = (() => {
           occupied.push([x-hw,y-12,x+hw,y+12]);
         }
       }
-      more.disabled=zoom>=maxZoom-.001;
-      less.disabled=zoom<=1.001;
     }
     function queue(){
       if(!refresh)refresh=requestAnimationFrame(()=>{refresh=0;paint()});
@@ -127,25 +151,21 @@ const QuestAtlas = (() => {
       movement=requestAnimationFrame(tick);
     }
     function focusPoint(i,animate=true){
-      const [x,y]=xy(anchor(i)),z=Math.max(zoom,1.75);
-      moveTo(z,(model.w/2-x)*unit*z,(model.h/2-y)*unit*z,animate);
+      const [x,y]=xy(anchor(i));
+      const z=Math.max(zoom,overhead?1.8:2.85);
+      const lead=!overhead&&i===0?Math.min(height*.095,unit*z*5):0;
+      moveTo(z,(model.w/2-x)*unit*z,(model.h/2-y)*unit*z+lead,animate);
     }
     function resize(){
-      if(onList||disposed)return;
+      if(disposed)return;
       const w=pane.clientWidth,h=pane.clientHeight;
       if(!w||!h||w===width&&h===height)return;
       cancelAnimationFrame(movement);
       const oldUnit=unit;
       width=w;height=h;
-      const top=h<375?56:65,bottom=h<375?50:48;
+      const top=overhead?31:24,bottom=50;
       midY=(h+top-bottom)/2;
-      unit=Math.min((w-26)/model.w,(h-top-bottom)/model.h);
-      const entrance=captions.find(label=>label.el.classList.contains('map-entry'));
-      if(entrance){
-        const edge=w/2+(entrance.pos[0]-model.w/2)*unit;
-        entrance.x=overhead?Math.max(36,Math.ceil(188-edge)):36;
-        entrance.el.style.setProperty('--leader',entrance.x-21+'px');
-      }
+      unit=Math.min((w-46)/model.w,(h-top-bottom)/model.h);
       world.style.width=model.w*unit+'px';world.style.height=model.h*unit+'px';
       if(oldUnit){dx*=unit/oldUnit;dy*=unit/oldUnit}
       paint();
@@ -155,7 +175,7 @@ const QuestAtlas = (() => {
     function prepare(){
       key=overhead;
       model=MuseumView.make(overhead);
-      quality=0;
+      quality=0;lastScale=0;
       labels.replaceChildren();
       pins=marks.map(i=>{
         const el=document.createElement('button');
@@ -172,21 +192,27 @@ const QuestAtlas = (() => {
         return {el,i,pos:xy(anchor(i))};
       });
       const names=[
-        ['Кафе',165,-4,-27,1,1],['Вход',117,648,36,0,1],
-        ['ЦУП',248,59,1,0,1],['Творцы',229,545,0,8,1.25],
-        ['Утро эры',32,529,-5,0,1.4],['Станция «Мир»',102,275,-25,-2,1.6],
-        ['Луна и планеты',144,114,-12,-12,1.65],['Космический парк',378,464,0,8,1.5]
+        ['Кафе',8.8,-60.5,-21,0,1,'#e6d6bc'],
+        ['Вход / кассы',-6,53,0,0,1,'#e6d6bc'],
+        ['Утро эры',-13,25,-30,3,1.35,'#f0b898'],
+        ['Творцы',20,8,2,34,1.35,'#edcb6e'],
+        ['Кинозал',0,3,-4,-1,1.4,'#c9bce4'],
+        ['Станция «Мир»',1,-44,0,15,1.45,'#9cc4ea'],
+        ['Луна и планеты',-22,-46,-6,-2,1.6,'#bdb0ea'],
+        ['Космический парк',21,-30,16,-2,1.65,'#b5d592'],
+        ['Класс',-30,4,0,0,1.7,'#e6d6bc']
       ];
-      captions=names.map(([text,x,z,ox,oy,min])=>{
+      captions=names.map(([text,x,z,ox,oy,min,color])=>{
         const el=document.createElement('span');el.textContent=text;el.className='map-place';
-        if(text==='Вход')el.classList.add('map-entry');
-        labels.append(el);return {el,pos:model.point(x,z),x:ox,y:oy,min,hw:el.offsetWidth/2+3};
+        el.style.setProperty('--spot',color);
+        labels.append(el);return {el,pos:model.point(x,z),x:ox,y:oy,min,entry:text==='Вход / кассы',hw:el.offsetWidth/2+3};
       });
       tilt.textContent=overhead?'3D':'2D';tilt.setAttribute('aria-label',overhead?'Показать объёмную карту':'Посмотреть сверху');
       const saved=memory.get(key);
       zoom=saved?.zoom||1;dx=dy=0;width=height=unit=0;
       resize();
       if(saved){dx=saved.x*unit;dy=saved.y*unit;paint()}
+      else if(!overhead)focusPoint(selected,false);
     }
     function detail(){
       // An exhibit's data stays separate from the position of its pin.
@@ -204,44 +230,26 @@ const QuestAtlas = (() => {
       primary.textContent=bindShortWords(done?'Перейти в ЦУП':!here?'К текущему заданию':progress.ready?'К сборке ракеты':progress.pending?'Открыть сектор':'К заданию');
       for(const {el,i} of pins)el.setAttribute('aria-pressed',String(i===selected));
     }
-    function closeList(){
-      if(!onList)return false;
-      onList=false;list.hidden=true;pane.hidden=nav.hidden=false;
-      chart.setAttribute('aria-pressed','true');toggle.setAttribute('aria-pressed','false');
-      resize();paint();return true;
-    }
     function select(i,focus=false){
       if(!anchor(i))return;
-      const fromList=closeList();
       selected=i;
       detail();
       const el=pins.find(p=>p.i===i)?.el;
-      if(focus||fromList){focusPoint(i);el?.focus({preventScroll:true})}
+      if(focus){focusPoint(i);el?.focus({preventScroll:true})}
     }
-    function showList(){
-      if(onList)return;
-      onList=true;pane.hidden=nav.hidden=true;
-      chart.setAttribute('aria-pressed','false');toggle.setAttribute('aria-pressed','true');
-      list.hidden=false;
-      list.innerHTML=marks.map(i=>`<button type="button" data-jump="${i}" aria-pressed="${selected===i}">
-        <strong>${i===-1?'R':quest.sectors[i].id}</strong><span>${bindShortWords(name(i))}
-        <small>${statusText(i)}</small></span></button>`).join('');
-      const current=list.querySelector('[aria-pressed=true]');
-      const visibleRows=Math.floor(list.clientHeight/current.offsetHeight);
-      list.scrollTop=Math.max(0, current.offsetTop-Math.floor(visibleRows/2)*current.offsetHeight);
-    }
-    chart.addEventListener('click',closeList);
-    toggle.addEventListener('click',showList);
     const control=(act)=>{
       if(act==='fit')moveTo(1,0,0);
       if(act==='tilt'){
+        const full=zoom===1&&!dx&&!dy;
         remember();overhead=!overhead;prepare();detail();
+        if(full)moveTo(1,0,0,false);
+        else focusPoint(selected,false);
       }
       if(act==='more'||act==='less'){
         const z=clamp(zoom*(act==='more'?1.45:1/1.45),1,maxZoom);
         if(z===1){moveTo(1,0,0);return}
         const [u,v]=screenPos(xy(anchor(selected)));
-        const usePin=u>0&&u<width&&v>50&&v<height-10;
+        const usePin=u>0&&u<width&&v>0&&v<height-10;
         const [x,y]=usePin?xy(anchor(selected)):[model.w/2-dx/(unit*zoom),model.h/2-dy/(unit*zoom)];
         moveTo(z,(model.w/2-x)*z*unit,(model.h/2-y)*z*unit);
       }
@@ -254,7 +262,7 @@ const QuestAtlas = (() => {
       if(ev.pointerType!=='touch')return;
       const button=ev.target.closest('button');
       if(!ev.isPrimary){taps.clear();return}
-      if(button && !list.contains(button))taps.set(ev.pointerId,{button,x:ev.clientX,y:ev.clientY});
+      if(button)taps.set(ev.pointerId,{button,x:ev.clientX,y:ev.clientY});
     },true);
     area.addEventListener('pointermove',ev=>{
       const tap=taps.get(ev.pointerId);
@@ -270,7 +278,7 @@ const QuestAtlas = (() => {
       for(const pin of pins){
         if(pin.i===-1)continue;
         const [u,v]=screenPos(pin.pos);
-        const x=event.clientX-rect.left-u,y=event.clientY-rect.top-v,d=x*x+y*y;
+        const x=event.clientX-rect.left-u-pin.ox,y=event.clientY-rect.top-v-pin.oy,d=x*x+y*y;
         if(Math.max(Math.abs(x),Math.abs(y))<=22&&d<best){nearest=pin.el;best=d}
       }
       return nearest;
@@ -290,7 +298,6 @@ const QuestAtlas = (() => {
       const b=ev.target.closest('button');
       if(!b)return;
       if(b.hasAttribute('data-control'))control(b.dataset.control);
-      if(b.hasAttribute('data-jump'))select(+b.dataset.jump,true);
       if(b.hasAttribute('data-pin')){
         const pin=ev.detail?nearestPin(b,ev):b;
         select(+pin.dataset.pin);
@@ -332,12 +339,13 @@ const QuestAtlas = (() => {
     });
     const finish=ev=>{
       if(!pointers.delete(ev.pointerId))return;
+      if(zoom===1&&gesture.zoom>1){dx=dy=0;queue()}
       if(pointers.size)begin();
       else {
         pane.classList.remove('moving');
         if(!dragged&&ev.type==='pointerup'&&!ev.target.closest('button')){
           const now=performance.now();
-          if(now-lastPress<300){const {x,y}=local(ev);if(zoom>1.3)moveTo(1,0,0);else moveTo(2,(dx-x)*2/zoom,(dy-y)*2/zoom);lastPress=0}
+          if(lastPress&&now-lastPress<300){const {x,y}=local(ev);if(zoom>1.3)moveTo(1,0,0);else moveTo(2,(dx-x)*2/zoom,(dy-y)*2/zoom);lastPress=0}
           else lastPress=now;
         }
       }
@@ -368,12 +376,12 @@ const QuestAtlas = (() => {
       const pin=pins.find(p=>p.el===ev.target);
       if(!pin||!pin.el.matches(':focus-visible'))return;
       const [u,v]=screenPos(pin.pos);
-      if(u<22||u>width-22||v<80||v>height-52)focusPoint(pin.i,false);
+      if(pin.el.classList.contains('outside')||u<32||u>width-32||v<40||v>height-56)focusPoint(pin.i,false);
     });
     prepare();detail();
-    if(followNext){if(zoom>1||dx||dy)focusPoint(selected,false);followNext=false}
+    if(followNext){focusPoint(selected,false);followNext=false}
     const observer=new ResizeObserver(resize);observer.observe(pane);
-    return {select,closeList,dispose(){
+    return {select,dispose(){
       remember();disposed=true;observer.disconnect();
       cancelAnimationFrame(movement);cancelAnimationFrame(refresh);
     }};

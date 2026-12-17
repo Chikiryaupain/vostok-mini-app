@@ -73,7 +73,6 @@ const go = (next, focus = true) => {
 };
 
 function back() {
-  if (screen === 'map' && mapController?.closeList()) return;
   const prizes = app.querySelector('#prizes[open], #draw-rules[open]');
   if (prizes) {
     prizes.close();
@@ -647,7 +646,6 @@ app.addEventListener('keydown', event => {
     event.preventDefault();
     return;
   }
-  if (event.key === 'Escape' && screen === 'map') mapController?.closeList();
 });
 
 app.addEventListener('input', event => {
