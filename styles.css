@@ -53,6 +53,8 @@ button { cursor: pointer; touch-action: manipulation; }
 
 .app-shell {
   --dock-space: 0px;
+  --shell-top: max(8px, var(--safe-top));
+  --nav-height: 64px;
   --motion-out: cubic-bezier(.2, .75, .25, 1);
   position: relative;
   display: grid;
@@ -61,7 +63,7 @@ button { cursor: pointer; touch-action: manipulation; }
   height: 100vh;
   height: var(--visible-height, 100dvh);
   margin-inline: auto;
-  padding: max(8px, var(--safe-top)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + var(--safe-bottom)) max(16px, env(safe-area-inset-left, 0px));
+  padding: var(--shell-top) max(16px, env(safe-area-inset-right, 0px)) calc(16px + var(--safe-bottom)) max(16px, env(safe-area-inset-left, 0px));
   background: linear-gradient(175deg, #173f59bf, #244f6a66 34%, #11334cdc 100%), var(--grain), var(--background);
   isolation: isolate;
   overflow: clip;
@@ -97,15 +99,17 @@ button { cursor: pointer; touch-action: manipulation; }
   --texture-strength: .42;
 }
 
-header {
+.app-shell > header {
+  grid-area: 1 / 1;
+  align-self: start;
   position: relative;
   z-index: 1;
   display: grid;
   align-items: center;
   justify-items: center;
-  min-height: 64px;
-  margin-bottom: 6px;
+  height: var(--nav-height);
 }
+.app-shell > header + .screen-scroll { margin-top: calc(var(--nav-height) + 6px); }
 .brand-restart {
   display: grid;
   place-items: center;
@@ -143,7 +147,17 @@ header {
 .button.primary:disabled { background: #8da1ab; color: #25435b; cursor: default; }
 .button.ghost { background: transparent; color: var(--text); }
 .button.compact { width: auto; min-height: 44px; padding-inline: 10px; font-size: 11px; border: 1px solid var(--line); }
-.button.back { position: absolute; left: 0; min-height: 44px; width: 40px; padding: 0; font-size: 20px; }
+/* Use one navigation row, including when there are no logos. Keep it
+   outside the scrolling content so it cannot cover a question or drawing. */
+.app-shell > .back {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--shell-top) + (var(--nav-height) - 44px) / 2);
+  left: max(8px, env(safe-area-inset-left, 0px));
+  min-height: 44px; width: 44px; padding: 0; font-size: 20px; border-radius: 4px;
+}
+.app-shell[data-screen="mission"] .result-tag{align-self:center}
+.code-screen > .earth{height:clamp(124px,27cqh,236px);aspect-ratio:auto;flex:none}
 
 .card { padding: 19px; border: 1px solid #fff6; border-radius: 20px; background: var(--paper); color: var(--ink); }
 .card p { color: var(--panel-text); }
@@ -728,11 +742,15 @@ html[data-motion="on"] [data-enter] .sector-credit {
 }
 .primary-dock:empty { display: none; }
 .primary-dock { flex: none; padding-top: 10px; }
-.app-shell header { flex: none; }
 .screen .actions:empty { display: none; }
 
+/* The footer inset varies by screen, so the shared navigation height
+   depends on the viewport, not the space left inside the shell. */
+@media (max-height: 804px) {
+  .app-shell:not([data-screen="welcome"]) { --nav-height: 52px; }
+}
 @container (max-height: 730px) {
-  .app-shell header { min-height: 52px; }
+  .app-shell[data-screen="welcome"] > * { --nav-height: 52px; }
   .instructions .card { padding: 16px; }
   .instructions .guide { gap: 7px; }
   .instructions .guide .display { min-height: 48px; }
@@ -856,7 +874,7 @@ html[data-motion="on"] .diamond-light .inner-tracer {
 .screen-scroll > .code-screen { flex: none; }
 .code-screen > .exhibit-photo {
   position: relative; width: 100%; aspect-ratio: 4 / 3;
-  max-height: clamp(206px, 30cqh, 350px);
+  max-height: clamp(190px, calc(30cqh - 26px), 350px);
   padding: 0; overflow: hidden;
 }
 .exhibit-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

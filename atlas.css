@@ -1,55 +1,72 @@
-/* Expedition chart. Labels are real buttons kept at screen scale. */
+/* All three local views use one full-bleed camera and the same controls. */
 :root{--chart-edge:#b0d7e047;--chart-ink:#102b3b;--chart-dark:#06080c;--chart-grid:radial-gradient(circle,#8ca2ac66 .85px,transparent 1.1px) 50% 50% / 18px 18px}
 .app-shell[data-screen="map"]{
   --inset:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --chart-top:max(12px,var(--safe-top));
+  --chart-bottom:calc(16px + var(--safe-bottom));
+  --title-height:102px;
+  --control-base:calc(var(--chart-bottom) + var(--dock-space) + var(--title-height));
+  --controls:calc(var(--control-base) + 4px);
+  --control-fill:#102b3be8;
+  --control-line:#b0d7e06b;
+  --control-cut:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
   padding-inline:var(--inset);
-  background:linear-gradient(180deg,#173f59bf, var(--chart-dark) 19%,var(--chart-dark)),var(--grain),var(--background);
+  background:var(--chart-dark);
 }
-.app-shell[data-screen="map"] > .screen-scroll{margin-inline:calc(-1 * var(--inset))}
-.app-shell[data-screen="map"] header,.map-top{margin-inline:var(--inset)}
-.app-shell[data-screen="map"] header{min-height:48px;margin-bottom:8px}
-.app-shell[data-screen="map"] .primary-dock{padding-top:10px}
-.screen-scroll > .map-screen{
-  display:grid;flex:1 0 0;
-  grid-template-rows:48px minmax(0,1fr) 118px;
-  min-height:calc(48px + 365px + 118px);
-  gap:0;
+.app-shell[data-screen="map"]::before,
+.app-shell[data-screen="map"]::after{display:none}
+.app-shell[data-screen="map"] > .screen-scroll{
+  grid-area:auto;position:absolute;inset:0;display:block;overflow:clip;
 }
-.map-top{display:flex;align-items:center;justify-content:space-between}
-.map-title{font:400 clamp(30px,9vw,40px)/1 var(--display);letter-spacing:.015em}
-.build-link{
-  height:44px;background:#102b3b80;border:1px solid #b0d7e06b;border-radius:28px;
-  padding:0 12px 0 15px;display:flex;align-items:center;gap:10px;
-  font:600 14px/1 var(--body);color:var(--text)
+.app-shell[data-screen="map"] .floating-controls{grid-area:1/1}
+.app-shell[data-screen="map"] .primary-dock{padding-top:0}
+.screen-scroll > .map-screen {
+  display:block;position:relative;isolation:isolate;width:100%;height:100%;
 }
-.build-link b{font:400 14px/1 var(--button);color:var(--gold)}
-.map-art{
-  position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;
-  background:linear-gradient(180deg,transparent 0%,var(--chart-dark) 11%)
+.map-art{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#101219,#090a0e 68%,#06080c)}
+.map-art::before,.map-art::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
 }
-.map-art [hidden]{display:none}
-.map-art::before{
-  content:"";position:absolute;inset:0;opacity:.3;pointer-events:none;
-  background:var(--chart-grid);mask-image:linear-gradient(transparent,black 10%);
-}
-.map-nav{position:absolute;pointer-events:none;z-index:3;inset:auto var(--inset) 10px;
-  height:44px;display:flex;gap:6px;align-items:end}
-.map-nav>button{
-  pointer-events:auto;border:1px solid #b0d7e044;border-radius:25px;background:#0a1b26eb
-}
-.map-art button{
-  -webkit-tap-highlight-color:transparent;
-  font:600 13px/1.1 var(--body);color:var(--text);padding:0 13px;min-height:44px;
-}
-.map-art :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-.map-nav>button{min-width:44px}
-.map-nav button[data-control="tilt"]{padding:0;font:500 14px/1 var(--mono)}
-.map-nav>button:active{color:var(--gold)}
-.map-pane{position:absolute;inset:0;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.map-art::before{background:var(--chart-grid);opacity:.38}
 .map-art::after{
-  content:"";position:absolute;inset:0 0 auto;height:26px;
-  pointer-events:none;background:linear-gradient(#102b3b99,transparent);
+  z-index:2;
+  background:linear-gradient(to bottom,#06080c 0%,#06080cee calc(var(--chart-top) + 22px),transparent calc(var(--chart-top) + 94px)),
+    linear-gradient(to top,#06080c var(--chart-bottom),#06080cf5 calc(var(--controls) - 48px),transparent calc(var(--controls) + 68px));
 }
+.map-top,.map-info,.map-nav{
+  position:absolute;z-index:3;inset-inline:var(--inset);pointer-events:none;
+}
+.map-top{text-shadow:0 2px 6px var(--chart-dark);top:var(--chart-top);display:flex;align-items:center;justify-content:space-between}
+.app-shell > .back + .screen-scroll .map-heading{padding-left:34px}
+.map-title{padding-top:2px;font:400 clamp(30px,8.5vw,39px)/1 var(--display);letter-spacing:.015em}
+.map-top button,.map-nav button{
+  position:relative;isolation:isolate;min-height:44px;min-width:46px;
+  display:flex;align-items:center;justify-content:center;
+  border:none;border-radius:0;color:var(--text);padding:0 14px;
+  font:500 14px/1 var(--body);pointer-events:auto;
+  clip-path:var(--control-cut);background:var(--control-line);
+}
+.map-top button::before,.map-nav button::before{
+  content:"";position:absolute;inset:1px;z-index:-1;
+  background:var(--control-fill);clip-path:var(--control-cut);
+}
+.map-top button:is(:active,:focus-visible),.map-nav button:is(:active,:focus-visible){
+  color:var(--gold);background:var(--gold)
+}
+.map-nav{bottom:var(--controls);display:flex;gap:6px}
+.map-nav [data-control="tilt"]{padding:0 10px;font:500 14px/1 var(--mono)}
+.map-art button{-webkit-tap-highlight-color:transparent}
+.map-art :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.build-link{gap:9px}
+.build-link b{font:400 14px/1 var(--button);color:var(--gold)}
+.build-link b span{margin-inline:2px;opacity:.7}
+.map-info{
+  bottom:calc(var(--dock-space) + var(--chart-bottom));height:var(--title-height);
+  display:flex;align-items:center;gap:12px;
+}
+.map-info h2{font:400 clamp(29px,8.6vw,36px)/1.01 var(--display);text-wrap:balance;letter-spacing:.012em}
+.map-info .partner-name{font:500 .84em/1 var(--body);letter-spacing:-.04em}
+.map-pane{position:absolute;inset:0;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .map-pane.moving,.map-pane.moving *{cursor:grabbing}
 .map-world{position:absolute;inset:0 auto auto 0;transform-origin:0 0;pointer-events:none;}
 .map-world canvas{display:block;width:100%;height:100%}
@@ -97,51 +114,94 @@
 .map-place::before{
   content:"";width:6px;height:6px;border-radius:50%;background:var(--spot,var(--muted));
 }
-.map-info{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
-  border-top:1px solid var(--chart-edge);border-radius:24px 24px 0 0;
-  padding:4px var(--inset) 0;
-  background:linear-gradient(#254e6880,transparent)
+
+.map-pin.temporary span{border-style:dashed}
+.map-pin.temporary:not(.active,.opened) span{color:var(--muted);background:var(--chart-dark)}
+/* A — the route fills the screen, with a floating title and action. */
+[data-layout="a"] .map-info h2{padding-left:12px;border-left:3px solid var(--gold)}
+/* B — overhead blueprint, segmented route and a paper caption. */
+[data-layout="b"] .app-shell[data-screen="map"] {
+  --title-height:91px;--control-fill:var(--ink);--control-line:#b0d7e08c;
+  --controls:calc(var(--control-base) + 12px);
 }
-.stop-copy{min-width:0}
-.stop-image{width:22.5%;max-width:92px;aspect-ratio:1;object-fit:cover;border-radius:15px;border:1px solid #b0d7e06b}
-.stop-image.partner-image{object-fit:contain;background:var(--paper)}
-.map-caption{display:flex;gap:8px;align-items:center;font:600 11px/1.2 var(--mono);letter-spacing:.05em}
-.map-caption b{color:var(--gold);font:inherit}
-.map-info h2{margin-top:5px;letter-spacing:.01em;font:400 clamp(24px,6.85vw,27px)/1 var(--display);text-wrap:balance}
-.map-info .partner-name{font:500 .84em/1 var(--body);letter-spacing:-.04em}
-.map-location{margin-top:4px;color:var(--muted);font:400 14px/1.22 var(--body)}
-@container (max-height:755px){
-  .app-shell[data-screen="map"] header{min-height:44px;margin-bottom:3px}
-  .screen-scroll > .map-screen{grid-template-rows:44px minmax(0,1fr) 110px;min-height:478px}
-  .app-shell[data-screen="map"] .primary-dock{padding-top:6px}
-  .map-info h2{font-size:24px}
+[data-layout="b"] .map-art{
+  background:linear-gradient(#14354a9c,#14354ae6),var(--grain),var(--background);
 }
-@container (max-width:336px){
-  .map-info{gap:7px}
-  .map-info h2{font-size:22.5px}
-  .map-caption{font-size:10px}
-  .map-location{font-size:13px}
-  .map-title{font-size:30px}
-  .map-art .map-pin.partner-pin{padding:0}
-  .map-art button{padding-inline:10px}
-  .map-art .map-pin{padding:0}
+[data-layout="b"] .map-art::before{
+  opacity:.72;
+  background:linear-gradient(#b0d7e02b 1px,transparent 1px) center/22px 22px,
+    linear-gradient(90deg,#b0d7e02b 1px,transparent 1px) center/22px 22px;
 }
-@container (max-width:305px){
-  .stop-image{display:none}
-  .build-link{padding-inline:10px;gap:6px}
+[data-layout="b"] .map-art::after{
+  background:linear-gradient(var(--ink),transparent 16%,transparent 72%,var(--ink));
+}
+[data-layout="b"] .map-nav{justify-content:flex-end}
+[data-layout="b"] .map-heading{display:grid;gap:5px}
+[data-layout="b"] .map-title{font-size:clamp(23px,6.65vw,31px)}
+.chart-progress{display:flex;gap:3px}
+.chart-progress i{height:4px;flex:1;background:var(--chart-edge)}
+.chart-progress .opened{background:var(--panel)}
+.chart-progress .active{background:var(--gold)}
+[data-layout="b"] .map-pin:not(.partner-pin) span{border-radius:1px}
+[data-layout="b"] .map-pin.active span{border-color:var(--gold)}
+[data-layout="b"] .map-info{
+  color:var(--ink);background:var(--paper);padding:10px 16px;
+  clip-path:polygon(14px 0,100% 0,100% 100%,0 100%,0 14px);
+}
+[data-layout="b"] .map-info::before{
+  margin-block-end:3px;
+  content:"";width:20px;height:20px;align-self:start;margin-top:8px;
+  flex:none;background:url("./assets/sector-mark.svg") center/contain no-repeat
+}
+[data-layout="b"] .map-info h2{font-size:clamp(26px,7vw,32px)}
+[data-layout="b"] [data-screen="map"] .button.primary{
+  border-radius:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+}
+/* C — the exhibit leads, all navigation sits beside the thumb. */
+[data-layout="c"] .app-shell[data-screen="map"]{
+  --title-height:94px;--controls:calc(var(--chart-bottom) + var(--dock-space) + 12px);
+  --control-fill:#06080ce8;
+}
+[data-layout="c"] .map-top{top:auto;bottom:var(--controls);justify-content:flex-end;z-index:4}
+[data-layout="c"] .map-info{
+  top:var(--chart-top);bottom:auto;align-items:flex-start;justify-content:center;text-align:center;
+  padding-inline:14px;
+}
+[data-layout="c"] .app-shell > .back + .screen-scroll .map-info{padding-inline:36px}
+[data-layout="c"] .map-info h2{
+  font-size:clamp(28px,8.25vw,37px);
+  /* The first line shares the back button's centre. The map always
+     reserves the same space below, including for a one-line name. */
+  margin-top:calc(var(--shell-top) - var(--chart-top) + (var(--nav-height) - 1lh) / 2);
+}
+[data-layout="c"] .map-art::after{
+  background:linear-gradient(to bottom,#06080c 0%,#06080cf5 calc(var(--chart-top) + 50px),transparent calc(var(--chart-top) + 140px)),
+    linear-gradient(to top,#06080c var(--chart-bottom),transparent calc(var(--controls) + 96px));
+}
+[data-layout="c"] .map-pin:not(.partner-pin) span{border-radius:5px}
+[data-layout="c"] .map-pin.locked span{background:#102b3bed;color:var(--text);border-color:#b0d7e0}
+[data-layout="c"] .map-pin.temporary:not(.opened,.active) span{background:var(--chart-dark);border-style:dashed}
+@container (max-width:345px){
+  .map-nav button,.map-top button{padding-inline:10px;font-size:13px}
+  .map-nav [data-control="tilt"]{padding-inline:6px}
+  .build-link{gap:5px}
+  [data-layout="b"] .map-info{gap:8px;padding-inline:12px}
+  [data-layout="b"] .map-info h2{font-size:24px}
+  [data-layout="b"] .map-top button{padding-inline:7px;gap:4px}
+  [data-layout="c"] .build-link{padding-inline:8px;gap:5px}
+  [data-layout="c"] .map-info h2{font-size:25px}
 }
 @container (max-height:635px){
-  .screen-scroll > .map-screen{grid-template-rows:44px minmax(0,1fr) 84px;min-height:406px}
-  .map-info{padding-top:2px}
-  .map-info h2{font-size:20px;margin-top:3px}
-  .map-nav{bottom:6px}
-  .app-shell[data-screen="map"] .primary{min-height:48px;height:48px}
-  .app-shell[data-screen="map"] header{min-height:40px;margin-bottom:0}
-  .map-info .map-location{font-size:12px;margin-top:3px}
-  .map-info .stop-image{display:none}
-  .map-art .map-pin span{font-size:12px;min-width:24px;height:24px}
+  .map-art .map-pin:not(.partner-pin) span{font-size:12px;min-width:24px;height:24px}
   .map-art .map-pin.active span{width:28px;height:28px}
-  .map-art .partner-pin span{font-size:14px}
-  [data-screen="map"] .map-title{font-size:28px}
+  .map-top button,.map-nav button{min-height:44px}
+  [data-screen="map"] .primary{min-height:52px}
+  .map-info h2{font-size:26px}
+}
+@media (max-height:675px){
+  [data-layout] .app-shell[data-screen="map"]{
+    --title-height:73px;--chart-top:max(8px,var(--safe-top));--chart-bottom:calc(10px + var(--safe-bottom));
+    padding-bottom:var(--chart-bottom);
+  }
+  [data-layout="c"] .map-info h2{font-size:25px}
 }

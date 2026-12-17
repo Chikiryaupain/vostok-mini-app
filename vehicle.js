@@ -1,6 +1,6 @@
 // Assembly study. The ring stations come from the supplied museum models
 // (baikonur.js and vostok_v1.js), in the local coordinates of the launch pad.
-// The fairing is shown in cutaway. The rear booster shares the core assembly.
+// The fairing is shown in cutaway. The four boosters are installed independently.
 window.VostokModel = (() => {
   'use strict';
   const PI = Math.PI;
@@ -17,9 +17,9 @@ window.VostokModel = (() => {
   const rise = .245, lift = Math.sqrt(1 - rise ** 2);
   const Y = (z, depth = 0) => depth * rise - z * lift;
   const anchors = [[0, 1], [-2.5, 11], [0, 14], [0, 30], [0, 41],
-    [0, 39], [0, 36], [2.5, 11], [0, 11]];
-  const directions = [1, -1, 1, -1, 1, -1, 1, 1, -1];
-  const explodedScale = [1.82, 1.1, 1.09, 1.38, 1.15, 2.45, 2.3, 1.1, 1.1];
+    [0, 39], [0, 36], [2.5, 11], [1, 11], [-1, 11]];
+  const directions = [1, -1, 1, -1, 1, -1, 1, 1, 1, -1];
+  const explodedScale = [1.82, 1.1, 1.09, 1.38, 1.15, 2.45, 2.3, 1.1, 1.1, 1.1];
   const layers = new WeakMap();
 
   function model(ctx, index, state) {
@@ -86,7 +86,7 @@ window.VostokModel = (() => {
       ctx.fill(p);
       stroke(p,line,.08);
     }
-    const axes = [[.2,-.98],[-.98,-.2],[.98,.2],[-.2,.98]];
+    const axes = [[.43,-.903],[-.903,-.43],[.903,.43],[-.43,.903]];
     function booster([dx,dy]) {
       const station = (z,r,offset) => [z,r,dx*offset,dy*offset];
       const section = z => {
@@ -125,7 +125,6 @@ window.VostokModel = (() => {
         break;
       case 1: booster(axes[1]); break;
       case 2:
-        booster(axes[0]);
         shell([[1.4,1.25],[6,1.15],[26,1.5]]);
         for (const z of [6,14,20,24]) stroke(ring([z,1.15+.35*(z-6)/20]),trace);
         if (!ghost) {
@@ -184,7 +183,8 @@ window.VostokModel = (() => {
         }
         break;
       case 7: booster(axes[2]); break;
-      case 8: booster(axes[3]); break;
+      case 8: booster(axes[0]); break;
+      case 9: booster(axes[3]); break;
     }
   }
 
@@ -202,8 +202,37 @@ window.VostokModel = (() => {
     ctx.restore();
   }
 
-  const order=[0,2,1,7,8,3,4,6,5];
-  function draw(canvas, installed, phase=null) {
+  // A separate orthographic detail stays visible even when the main stage
+  // hides the part, for example the booster at the far side of the rocket.
+  function inspectModel(ctx,width,height,scale,originX,originY,index) {
+    const [x,z]=anchors[index];
+    const y=Y(z),tx=width*.785;
+    const ty=height*(.5+(22-z)*.007);
+    const targetX=originX+x*scale,targetY=originY+y*scale;
+    const pixel=width/365;
+    ctx.save();
+    ctx.strokeStyle=gold+'cc';
+    ctx.lineWidth=pixel;
+    ctx.beginPath();ctx.arc(targetX,targetY,4*pixel,0,PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(targetX,targetY,1.7*pixel,0,PI*2);
+    ctx.fillStyle=gold;ctx.fill();
+    ctx.beginPath();ctx.moveTo(targetX+4*pixel,targetY);
+    const elbow=Math.max(width*.55,targetX+9*pixel);
+    ctx.lineTo(elbow,targetY);ctx.lineTo(tx-34*pixel,ty);
+    ctx.lineTo(tx,ty);
+    ctx.setLineDash([3.5*pixel,3*pixel]);ctx.stroke();ctx.setLineDash([]);
+    const size=[2.5,1.32,1.2,1.8,1.8,2.85,2.7,1.32,1.32,1.32][index];
+    const unit=Math.min(scale*size,width*.33/(index===0 ? 8.5 : 3.8));
+    const halo=ctx.createRadialGradient(tx,ty,0,tx,ty,54*pixel);
+    halo.addColorStop(0,gold+'38');halo.addColorStop(1,gold+'00');
+    ctx.fillStyle=halo;ctx.fillRect(tx-54*pixel,ty-54*pixel,108*pixel,108*pixel);
+    ctx.translate(tx,ty);ctx.scale(unit,unit);ctx.translate(-x,-y);
+    model(ctx,index,'ready');
+    ctx.restore();
+  }
+
+  const order=[0,8,1,2,7,9,3,4,6,5];
+  function draw(canvas, installed, phase=null, inspection=null) {
     const w=canvas.clientWidth,h=canvas.clientHeight;
     if (!w || !h) return;
     const pixelRatio=Math.min(3,Math.max(2,window.devicePixelRatio || 1));
@@ -212,10 +241,10 @@ window.VostokModel = (() => {
     if(canvas.height!==height) canvas.height=height;
     const ctx=canvas.getContext('2d');
     const scale=Math.min(height/53,width/23);
-    const originX=width/2,originY=height/2+22.5*scale;
-    const active=phase!==null && installed<9 && phase<1;
-    const count=active || phase===null ? installed : Math.min(installed+1,9);
-    const key=[width,height,count,active].join('/');
+    const originX=width*(inspection===null ? .5 : .378),originY=height/2+22.5*scale;
+    const active=phase!==null && installed<order.length && phase<1;
+    const count=active || phase===null ? installed : Math.min(installed+1,order.length);
+    const key=[width,height,count,active,inspection===null].join('/');
     let cache=layers.get(canvas);
     if (cache?.key!==key) {
       const renderLayer=(indices, floor) => {
@@ -234,6 +263,10 @@ window.VostokModel = (() => {
     }
     ctx.clearRect(0,0,width,height);
     ctx.drawImage(cache.below,0,0);
+    if(inspection!==null){
+      inspectModel(ctx,width,height,scale,originX,originY,inspection);
+      return;
+    }
     if(!active)return;
     const t=smooth(phase/.78), dist=1-t;
     const [x,z]=anchors[installed], y=Y(z);

@@ -15,6 +15,10 @@ const MuseumView = (() => {
     for(const f of ['lower','upper'])for(const {xyz} of mesh('Floor_'+f).parts){
       for (let i=0;i<xyz.length;i+=3) corners.push(project(xyz[i],xyz[i+2],xyz[i+1]));
     }
+    // Reserve room on the chart for the test marker outside the halls.
+    for(const slot of Object.values(quest.map.stops)){
+      if(slot.temporary)corners.push(project(slot.x,slot.z));
+    }
     const xs = corners.map(p=>p[0]), ys = corners.map(p=>p[1]);
     const left = Math.min(...xs)-4, top = Math.min(...ys)-6;
     const w = Math.max(...xs)+4-left, h = Math.max(...ys)+4-top;
@@ -85,11 +89,30 @@ const MuseumView = (() => {
       for(const {ps} of tris)face(ps,fill,fill,.055);
       edges(tris,edge,width);
     }
+    const floorTriangles=[];
+    function nearestFloor(x,y){
+      let min=Infinity,dx=0,dy=0;
+      for(const tri of floorTriangles){
+        let inside=true;
+        for(let i=0;i<3;i++){
+          const [u,v]=tri[i],[p,q]=tri[(i+1)%3];
+          const tx=p-u,ty=q-v;
+          if(tx*(y-v)-ty*(x-u)>0)inside=false;
+          const t=Math.max(0,Math.min(1,((x-u)*tx+(y-v)*ty)/(tx*tx+ty*ty||1)));
+          const px=u+tx*t-x,py=v+ty*t-y,d=px*px+py*py;
+          if(d<min){min=d;dx=px;dy=py}
+        }
+        if(inside)return [0,0];
+      }
+      return [dx,dy];
+    }
     const objects=window.museumMeshes;
     for(const f of ['lower','upper']){
       const shell=faces(mesh('Floor_'+f));
       for(const {ps,part} of shell)if(!part)face(ps,'#08090d','#39414f',.045);
-      surface(shell.filter(t=>t.part===1),'#151a23','#bfc9d970',.12);
+      const floors=shell.filter(t=>t.part===1);
+      for(const {ps} of floors)floorTriangles.push(ps.map(([u,v])=>[u-left,v-top]));
+      surface(floors,'#151a23','#bfc9d970',.12);
       for(const node of objects.filter(m=>m.floor===f&&m.name.startsWith('Zone_'))){
         const tris=faces(node).filter(t=>t.light>.7);
         surface(tris,'#222838','#bfc9d989',.12);
@@ -149,7 +172,7 @@ const MuseumView = (() => {
       ctx.globalAlpha=1;
       edges(tris,exhibit?'#bfe0ffc9':'#bfc9d978',exhibit ? .095 : .08,exhibit?30:20);
     }
-    const view={canvas,point,w,h};
+    const view={canvas,point,w,h,nearestFloor};
     cache.set(overhead,view);
     return view;
   }

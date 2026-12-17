@@ -38,7 +38,7 @@ function load() {
       pending: saved.pending === true && !saved.ready && saved.opened < total,
       ready: saved.ready === true && saved.opened < total,
       celebrated: saved.celebrated === true,
-      // The original eight-sector route already granted its prize.
+      // Earlier eight- and nine-sector quests already granted their prizes.
       rewarded: saved.rewarded === true && saved.opened >= 8,
       finished: saved.finished === true,
       demoEntered: saved.demoEntered === true && saved.rewarded === true && saved.opened >= 8,
@@ -131,10 +131,10 @@ function updateMapSelection(index, focus = false) {
 function codeScreen() {
   const exhibit = quest.sectors[progress.opened];
   return `<section class="screen code-screen">
-    <div class="card exhibit-photo">
+    ${exhibit.temporary ? earth : `<div class="card exhibit-photo">
       <img src="${exhibitPhoto(exhibit.id)}" width="960" height="1280"
         alt="${exhibit.name} в экспозиции музея" style="object-position: center ${exhibit.focus}">
-    </div>
+    </div>`}
     <article class="card briefing-card exhibit">
       <div class="eyebrow mono mission-label exhibit-stage">Этап ${exhibit.id}</div>
       ${title(exhibit.name)}
@@ -217,6 +217,10 @@ function statusScreen(kind) {
       button: 'Закончить путешествие', action: 'finish' },
   };
   const result = messages[kind];
+  if(quest.sectors[progress.opened]?.temporary) {
+    if(kind==='incorrect')result.body='Чтобы проверить сборку, введи тестовый код 1111.';
+    if(kind==='confirmed')result.body='Открой последний сектор и установи десятую деталь «Востока».';
+  }
   return `<section class="screen result ${kind}">
     ${result.tag ? `<div class="eyebrow mono result-tag">${result.tag}</div>` : ''}
     <div class="result-center">
@@ -307,7 +311,7 @@ const views = {
         <li>Найди экспонат по фотографии и прочитай вопрос Ивонны.</li>
         <li>Введи четыре цифры, открой сектор и установи деталь ракеты.</li>
       </ol>
-      <p>Ответь на девять вопросов, собери ракету и запусти её в ЦУП.</p>
+      <p>Пройди десять этапов, собери ракету и запусти её в ЦУП.</p>
     </div>
     <div class="actions">${button('Принять задание', 'begin')}</div>
   </section>`,
@@ -421,12 +425,14 @@ function render(animate = true) {
   codeViewport.disconnect();
   codeScreenHeight = 0;
   dockSize.disconnect();
+  const showBrand = !['map','assembly','unlocked'].includes(screen);
+  const localBack = screen !== 'welcome' && !inTelegram ? button('←', 'back', 'back ghost') : '';
   app.innerHTML = `<div class="app-shell" data-screen="${screen}" ${animate ? 'data-enter' : ''}>
+    ${localBack}
+    ${showBrand ? `<header>
+      <button class="brand-restart" type="button" data-action="restart" aria-label="Начать квест заново — Endfield × Музей космонавтики" title="Начать квест заново">${brand}</button>
+    </header>` : ''}
     <div class="screen-scroll">
-      <header>
-        <button class="brand-restart" type="button" data-action="restart" aria-label="Начать квест заново — Endfield × Музей космонавтики" title="Начать квест заново">${brand}</button>
-        ${screen !== 'welcome' && !inTelegram ? button('←', 'back', 'back ghost') : ''}
-      </header>
       ${views[screen]()}
     </div>
     <footer class="floating-controls">
@@ -436,10 +442,13 @@ function render(animate = true) {
   const primary = app.querySelector('.screen .button.primary');
   app.querySelector('.primary-dock').prepend(primary);
   raffle?.afterRender();
-  if (screen === 'map') mapController = QuestAtlas.mount();
+  if (screen === 'map') {
+    measureDock(app.querySelector('.floating-controls'));
+    mapController = QuestAtlas.mount();
+  }
   syncMapSwipes();
   if (screen === 'assembly' || screen === 'unlocked') Assembly.mount();
-  if (screen === 'map' && animate && progress.opened < total && !progress.pending && !navigator.connection?.saveData) {
+  if (screen === 'map' && animate && progress.opened < total && !quest.sectors[progress.opened].temporary && !progress.pending && !navigator.connection?.saveData) {
     const photo = new Image();
     photo.fetchPriority = 'low';
     photo.src = exhibitPhoto(quest.sectors[progress.opened].id);

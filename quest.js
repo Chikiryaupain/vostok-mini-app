@@ -28,8 +28,10 @@ const quest = {
     { id: '09', name: 'Орбитальный корабль «Буран»', code: '1988', part: 'Блок Г',
       description: '«Буран» создавали для доставки грузов и возвращения аппаратов на Землю. В космос он слетал всего один раз.',
       question: 'В каком году «Буран» совершил свой единственный космический полёт?', format: 'Год полёта', focus: '48%' },
+    { id: '10', name: 'Тестовый этап', part: 'Блок Д', temporary: true,
+      description: 'Экспонат для финального задания ещё не выбран.',
+      question: 'Введи тестовый код 1111, чтобы получить последнюю деталь ракеты.', format: 'Тестовый код' },
   ],
-  reserve: { id: '10', name: 'Вопрос готовится' },
   reward: 'Покажи экран сотруднику музея, чтобы получить приз.',
   rewardName: 'Памятный подарок коллаборации.',
   // One route in the coordinates of the museum GLB, X and Z in metres.
@@ -45,6 +47,8 @@ const quest = {
       '07': { x: -19.3, z: -35.2, node: 'EX_15', location: 'Зал исследований Луны и планет' },
       '08': { x: 26.5, z: -43, approximate: true, location: 'Рядом с выставочным залом' },
       '09': { x: 21.8, z: -17, node: 'EX_35', location: 'Зал «Международный космический парк»' },
+      // Outside the exhibition halls. This is a demo slot, not a physical location.
+      '10': { x: 41, z: -6, temporary: true },
     },
     partner: { x: 22.5, z: -60.5, name: 'Комната realme', location: 'Справа от кафе' },
     // Intermediate points in the hall walkways, between neighbouring stops.

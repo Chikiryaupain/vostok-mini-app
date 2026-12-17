@@ -1,12 +1,14 @@
-.app-shell:is([data-screen="assembly"],[data-screen="unlocked"]) header{min-height:48px}
+.app-shell:is([data-screen="assembly"],[data-screen="unlocked"]) > .screen-scroll{
+  margin-top:var(--nav-height);
+}
 .screen-scroll > .hangar{
-  display:grid;flex:1 0 0;min-height:410px;gap:clamp(10px,2.2cqh,20px);
+  display:grid;flex:1 0 auto;min-height:min-content;gap:clamp(10px,2.2cqh,20px);
   grid-template-rows:auto minmax(200px,1fr) auto;
-  padding:clamp(6px,1.3cqh,13px) 0 10px;
+  padding-bottom:10px;
 }
 .hangar-intro,.payload{text-align:center}
 .hangar-intro h1{
-  font:400 clamp(36px,11vw,49px)/1 var(--display);
+  font:400 clamp(31px,9vw,42px)/1 var(--display);
   text-transform:uppercase;letter-spacing:.015em;margin-top:8px;
 }
 .hangar-intro .mission-label{
@@ -14,8 +16,8 @@
   display:inline-flex;align-items:center;gap:8px;letter-spacing:.1em;
 }
 .hangar-intro .mission-label::before{background-image:url("./assets/sector-mark.svg#gold")}
-.launchpad,.assembly .assembly-header{
-  border-radius:22px;border:1px solid var(--chart-edge);
+.launchpad{
+  border-radius:4px;border:1px solid var(--chart-edge);
   background:linear-gradient(#14354a80,#14354a80),var(--chart-grid),
     radial-gradient(ellipse at 50% 55%,var(--background),var(--chart-ink) 84%);
 }
@@ -34,22 +36,99 @@
 .payload .eyebrow{color:var(--gold);font-size:12px}
 .installed .payload .eyebrow{color:#90efc5}
 .payload h2{margin-top:5px;font:600 clamp(21px,6.2vw,27px)/1.16 var(--body);letter-spacing:-.025em}
-.assembly .assembly-header{position:relative;grid-template-columns:1fr 38%;grid-template-rows:1fr auto auto;min-height:230px}
-.assembly-header .vehicle{inset:10px 0 auto auto;width:42%;height:calc(100% - 48px)}
-.assembly .assembly-header h1{max-width:none;grid-column:1;align-self:end;font-size:clamp(33px,10.5vw,47px)}
-.assembly-header .assembly-meter{grid-column:1/-1}
-.assembly .parts .available{border:2px solid var(--gold);background:var(--panel)}
-.parts li:last-child:nth-child(odd){grid-column:1/-1}
+.screen-scroll > .assembly{
+  display:grid;flex:1 0 auto;min-height:min-content;gap:0;
+  grid-template-rows:auto minmax(210px,1fr) auto auto;
+}
+.hangar-heading{
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:66px;gap:8px;padding-block:4px 16px;
+}
+.hangar-heading h1{
+  font:400 clamp(29px,9.3vw,44px)/1 var(--display);
+  text-transform:uppercase;letter-spacing:.01em
+}
+.hangar-count{display:grid;gap:4px;justify-items:end}
+.hangar-count .eyebrow{font:500 10px/1.1 var(--mono);letter-spacing:.06em}
+.hangar-count .part-total{font:400 18px/1 var(--button);white-space:nowrap}
+.hangar-count strong{font:400 24px/1 var(--button)}
+.drawing-board{
+  position:relative;min-height:0;
+  border-block:1px solid var(--chart-edge);
+  background:linear-gradient(to right,#b0d7e00d 1px,transparent 1px) center /36px 36px,
+    linear-gradient(#b0d7e00d 1px,transparent 1px) center /36px 36px,var(--chart-grid),
+    radial-gradient(ellipse at 38% 55%,#375e78,var(--chart-ink) 80%);
+}
+.drawing-board .vehicle{top:3%;height:94%}
+.blueprint-measure{
+  position:absolute;left:4%;top:6%;bottom:8%;width:11px;
+  background:repeating-linear-gradient(#b0d7e06b 0 1px,transparent 1px 5%) left top/100% 100%,
+    repeating-linear-gradient(#b0d7e04d 0 1px,transparent 1px 1%) left top/40% 100% no-repeat;
+  border-left:1px solid var(--chart-edge);border-bottom:1px solid #b0d7e06b;
+}
+.blueprint-stamp{
+  position:absolute;right:4%;top:3.5%;
+  color:var(--muted);font:500 11px/1 var(--mono);
+  text-transform:uppercase;letter-spacing:.16em;
+}
+.assembly .select-parts{
+  align-items:stretch;gap:0;min-height:64px;
+  padding-block:18px 0;
+}
+.select-parts button{
+  position:relative;min-width:0;padding:4px 0 9px;
+  border:none;color:var(--muted);background:none;
+  font:500 clamp(13px,3.8vw,16px)/1 var(--mono);
+}
+.select-parts button::after{
+  position:absolute;bottom:2px;left:2px;right:2px;
+  height:4px;background:#7994a580;content:""
+}
+.select-parts .collected{color:var(--gold)}
+.select-parts .collected::after{background:var(--gold)}
+.select-parts [aria-pressed=true]{color:var(--ink);font-weight:700;background:var(--panel)}
+.select-parts [aria-pressed=true]::after{background:var(--ink)}
+.select-parts [aria-pressed=true].collected{background:var(--gold)}
+.select-parts button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.part-readout{
+  padding:clamp(11px,2.1cqh,20px) 2px 6px;
+  min-height:clamp(74px,10.5cqh,96px);
+}
+.part-readout .eyebrow{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font:500 12px/1.2 var(--mono)
+}
+.part-readout .eyebrow span{color:var(--gold)}
+.part-readout .eyebrow b{font-weight:500;letter-spacing:0;text-transform:none}
+.part-readout h2{
+  margin-top:5px;font:600 clamp(21px,6.2vw,27px)/1.16 var(--body);letter-spacing:-.025em;
+}
 @container(max-width:330px){
-  .parts li{padding:12px 10px}
-  .parts li strong{font-size:16px}
+  .assembly .select-parts{
+    grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-rows:repeat(2,44px);gap:2px 6px;
+  }
+}
+@container(max-width:325px){
+  .hangar-heading h1{font-size:28px}
+  .hangar-count .eyebrow{font-size:9px}
+  .part-readout .eyebrow{font-size:11px}
 }
 @container(max-height:680px){
-  .screen-scroll > .hangar{gap:9px;padding-block:4px;min-height:374px}
+  .screen-scroll > .hangar{gap:9px;padding-bottom:4px}
   .hangar-intro h1{font-size:34px;margin-top:4px}
   .inventory{padding:4px 14px 12px}
   .payload h2{font-size:20px;margin-top:4px}
   .projection{margin:8px 0 0}
   .inventory-line{margin-bottom:6px}
-  .app-shell[data-screen="unlocked"] .primary{min-height:54px}
+  .app-shell:is([data-screen="assembly"],[data-screen="unlocked"]) .primary{min-height:54px}
+  .hangar-heading{min-height:52px;padding-block:3px 6px}
+  .assembly .select-parts{min-height:56px;padding-top:12px}
+  .part-readout{min-height:64px;padding-block:10px 0}
+}
+@container(max-height:500px){
+  .screen-scroll > .assembly{grid-template-rows:auto minmax(200px,1fr) auto auto}
+  .hangar-heading{min-height:48px}
+  .part-readout{min-height:56px;padding-top:7px}
+  .part-readout h2{font-size:20px;margin-top:4px}
 }

@@ -1,0 +1,49 @@
+/* Keep the question scrollable all the way behind the floating action.
+   The tail follows both the answer form and the measured keyboard height. */
+.app-shell[data-screen="code"] {
+  --dock-inset: calc(16px + var(--safe-bottom));
+  --question-tail: calc(var(--dock-space) + var(--dock-inset));
+  grid-template-rows: minmax(0, 1fr);
+}
+.app-shell[data-screen="code"] .floating-controls {
+  grid-area: 1 / 1;
+}
+.app-shell[data-screen="code"] .screen-scroll {
+  margin-bottom: calc(var(--answer-keyboard-space, 0px) - var(--dock-inset));
+  scroll-padding-bottom: var(--question-tail);
+  mask-image: linear-gradient(black calc(100% - var(--question-tail)), transparent calc(100% - var(--dock-inset)));
+}
+.app-shell[data-screen="code"] .screen-scroll::after {
+  content: "";
+  flex: 0 0 var(--question-tail);
+}
+.app-shell[data-screen="code"] .primary-dock > :is(.primary, .code-entry) {
+  box-shadow: 0 4px 16px #0e2f4640;
+}
+.code-screen > .exhibit p { margin-top: 0; }
+.code-screen > .exhibit-guide { gap: 12px; }
+
+/* Preserve the answer above the button at typical Telegram sheet heights.
+   Longer questions can still use the full scroll area. */
+@container (max-height: 780px) {
+  .code-screen > .exhibit-photo {
+    max-height: clamp(150px, calc(48cqh - 119px - 58px), 30cqh);
+  }
+  .code-screen :is(.exhibit, .exhibit-guide) { padding: 15px; }
+  .code-screen > .exhibit { gap: 7px; }
+  .code-screen > .exhibit-guide { gap: 8px; }
+  .code-screen > .exhibit-guide p { padding-top: 10px; font-size: 16px; }
+  .code-screen > .exhibit-guide .display { font-size: 40px; line-height: 43px; min-height: 43px; }
+  .code-screen > .exhibit-guide .avatar { width: 66px; height: 66px; top: 13px; right: 15px; }
+}
+@container (max-height: 630px) {
+  .code-screen > .exhibit h1 { font-size: 24px; }
+  .code-screen :is(.exhibit, .exhibit-guide) p { font-size: 15px; }
+  .app-shell[data-screen="code"] .primary { min-height: 54px; }
+}
+
+/* The tops of the horns just reach into the wordmark. Keep the phone
+   cutouts, the bottom fade and the headline in their original positions. */
+.welcome .hero-portrait {
+  top: clamp(48px, calc(7cqh + 17px), 82px);
+}
