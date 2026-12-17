@@ -1,0 +1,117 @@
+/* The photo, labels and controls share the same selection as the floor plan. */
+.photo-atlas{
+  --edge:clamp(34px,4vw,76px);
+  --action:clamp(44px,3.8vw,60px);
+  display:grid;grid-template-columns:50% 50%;gap:0;align-items:stretch;
+  padding:0;background:radial-gradient(ellipse at 75% 47%,#242930 0%,var(--terminal) 57%)
+}
+.photo-atlas::before{
+  opacity:.055;background-size:cover;
+  mask-image:radial-gradient(ellipse 52% 80% at 98% 43%,#000,transparent)
+}
+.photo-atlas .map-stage{
+  grid-column:2;grid-row:1;z-index:2;
+  min-height:clamp(625px,min(56vw,91svh),980px)
+}
+.photo-atlas .map-viewport{inset:0;mask-image:linear-gradient(90deg,transparent,#000 6% 96%,transparent)}
+.photo-atlas .zoom{right:7%;bottom:7%}
+.photo-atlas .atlas-side{
+  position:absolute;inset:var(--edge) 50% var(--edge) var(--rail);
+  z-index:3;justify-content:flex-start;align-items:flex-start;padding:0;pointer-events:none;
+  text-shadow:0 2px 8px #10111580
+}
+.photo-atlas #map-title{font-size:clamp(40px,4vw,76px);margin:0}
+.photo-atlas .poi-index{
+  position:absolute;bottom:0;display:flex;gap:clamp(4px,.5vw,10px);
+  width:100%;margin:0;pointer-events:auto;border:0
+}
+.photo-atlas .poi-index button{
+  position:relative;display:grid;place-items:center;gap:0;
+  min-width:0;flex:0 1 var(--action);min-height:var(--action);color:var(--cream);
+  background:rgb(16 17 21/.84);border:1px solid rgb(178 197 203/.44);
+  transition:background-color .2s,border-color .2s
+}
+.photo-atlas .poi-index button img{width:clamp(20px,1.9vw,30px);height:auto;filter:invert(1)}
+.photo-atlas .poi-index button:is(:hover,:focus-visible){border-color:var(--highlight)}
+.photo-atlas .poi-index [aria-pressed=true]{background:var(--highlight);border-color:var(--highlight);box-shadow:none}
+.photo-atlas .poi-index [aria-pressed=true] img{filter:none}
+.photo-atlas .poi-index button:focus-visible{outline:2px solid white;outline-offset:1px}
+.photo-atlas .atlas-details{
+  position:relative;grid-area:1/1;isolation:isolate;justify-content:end;
+  padding:calc(var(--edge) + 145px) 0 calc(var(--edge) + var(--action) + clamp(22px,2.4vw,42px)) var(--rail)
+}
+.photo-atlas .poi-pages{position:static;width:94%}
+.photo-atlas .poi-pages article{animation:none}
+.photo-atlas .poi-pages h3{
+  font:italic 400 clamp(27px,2.5vw,44px)/1.05 Bebas,sans-serif;
+  letter-spacing:.005em;gap:clamp(12px,1.25vw,24px)
+}
+.photo-atlas .glyph{width:clamp(40px,3.6vw,58px)}
+.photo-atlas .poi-zone{color:var(--cream);opacity:.7;font-size:clamp(14px,1.15vw,20px);padding:16px 0 12px}
+.photo-atlas .poi-description{
+  color:var(--cream);border:none;padding-top:0;
+  font:400 clamp(15px,1.2vw,22px)/1.47 var(--body);max-width:49ch
+}
+/* The picture crosses the central seam and fades before the nearest room.
+   Keep the model and all hit targets above it, including when zoomed. */
+.photo-atlas .poi-pages .exhibit,.photo-atlas .atlas-details::before{
+  position:absolute;inset:0 auto 0 0;width:124%;height:100%;max-width:none;
+  margin:0;pointer-events:none;clip-path:none;mask-image:linear-gradient(90deg,#000 52%,transparent 99%)
+}
+.photo-atlas .poi-pages .exhibit{
+  object-position:50% 45%;aspect-ratio:auto;z-index:-2
+}
+.photo-atlas .atlas-details::before{
+  content:"";z-index:-1;
+  background:linear-gradient(180deg,#101115e8,transparent 31%,#10111563 47%,#101115ed 76%,var(--terminal))
+}
+.photo-atlas [data-info=realme] .exhibit{object-fit:cover;object-position:55% 40%}
+@media(prefers-reduced-motion:no-preference){
+  .photo-atlas .poi-pages article:not([hidden]) .exhibit{animation:picture-in .4s ease-out}
+  @keyframes picture-in{from{opacity:.55}to{opacity:1}}
+}
+@media(max-width:900px){
+  .photo-atlas{--edge:28px;--rail:4vw}
+  .photo-atlas .atlas-side{display:flex;gap:0;right:47%}
+  .photo-atlas .poi-index{gap:3px}
+  .photo-atlas .poi-index button img{width:20px}
+  .photo-atlas .map-stage{min-height:560px}
+  .photo-atlas .zoom{right:3%;bottom:3%;grid-template-columns:44px}
+  .photo-atlas .zoom button{min-height:44px}
+  .photo-atlas .poi-pages h3{font-size:26px}
+  .photo-atlas .poi-pages .glyph{width:38px}
+  .photo-atlas .poi-zone{font-size:13px}
+  .photo-atlas .poi-description{font-size:14px}
+}
+@media(max-width:740px){
+  .photo-atlas{--rail:clamp(16px,5vw,28px);grid-template-columns:minmax(0,1fr)}
+  .photo-atlas .atlas-side{
+    position:relative;grid-area:1/1;inset:auto;align-items:start;
+    padding:24px var(--rail) 0;align-self:stretch
+  }
+  .photo-atlas #map-title{font-size:clamp(36px,8.9vw,47px);margin:0}
+  .photo-atlas .poi-index{align-self:center;max-width:calc(100% - var(--rail) * 2);justify-content:center;bottom:0}
+  .photo-atlas .poi-index button{flex:1 1 0;max-width:52px}
+  .photo-atlas .poi-index button img{width:clamp(16px,5.3vw,24px)}
+  .photo-atlas .atlas-details{padding:clamp(142px,43vw,216px) var(--rail) 62px}
+  .photo-atlas .poi-pages{width:100%}
+  .photo-atlas .poi-pages article,.photo-atlas .poi-pages article[hidden]{
+    grid-area:1/1/4/2;grid-template-columns:1fr;align-items:center
+  }
+  .photo-atlas .poi-pages .exhibit,.photo-atlas .atlas-details::before{
+    width:100%;height:calc(100% - 44px);mask-image:linear-gradient(#000 55%,transparent 96%)
+  }
+  .photo-atlas .atlas-details::before{background:linear-gradient(180deg,#101115ca,#10111528 32%,#101115b3 52%,var(--terminal) 87%)}
+  .photo-atlas .poi-pages .exhibit{grid-area:auto;object-position:50% 48%}
+  .photo-atlas [data-info="02"] .exhibit{object-position:50% 43%}
+  .photo-atlas .atlas-side{background:radial-gradient(ellipse 75% 30% at 0% 12%,#101115a6,transparent);text-shadow:0 2px 6px var(--terminal)}
+  .photo-atlas .poi-pages h3{font-size:clamp(23px,6.1vw,30px);gap:10px}
+  .photo-atlas .poi-pages .glyph{width:34px}
+  .photo-atlas .poi-pages .poi-zone{padding:8px 0}
+  .photo-atlas .poi-description{grid-column:1;margin:0;max-width:none;line-height:1.35}
+  .photo-atlas .map-stage{grid-area:2/1;height:min(116vw,575px);min-height:0}
+  .photo-atlas .map-viewport{mask-image:none}
+  .photo-atlas .pin-core{width:clamp(19px,5.8vw,24px)}
+  .photo-atlas .poi-pages h3,.photo-atlas .poi-zone,.photo-atlas .poi-description{text-shadow:0 1px 5px #101115}
+  .photo-atlas .zoom{right:var(--rail);bottom:6%}
+}
