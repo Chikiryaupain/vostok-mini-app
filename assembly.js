@@ -35,7 +35,7 @@ const Assembly = (() => {
   }
   function overview(){
     const current=inspected();
-    return `<section class="screen assembly">
+    return `<section class="screen assembly blueprint">
       <div class="hangar-heading">
         ${title('Сборка ракеты')}
         <div class="hangar-count"><span class="visually-hidden">Собрано деталей </span>${count()}</div>
@@ -43,15 +43,14 @@ const Assembly = (() => {
       <div class="drawing-board">
         ${drawing}
         <div class="blueprint-measure" aria-hidden="true"></div>
-        <span class="blueprint-stamp" aria-hidden="true">Восток</span>
+        <div class="part-readout" aria-live="polite" aria-atomic="true">
+          <div class="eyebrow mono"><span>Деталь ${quest.sectors[current].id}</span></div>
+          <h2>${quest.sectors[current].part}</h2>
+        </div>
       </div>
       <div class="assembly-meter select-parts" role="group" aria-label="Детали ракеты">
         ${quest.sectors.map(({id,part},index)=>`<button type="button" class="${index<progress.opened?'collected':''}"
           data-part="${index}" aria-pressed="${index===current}" aria-label="Деталь ${id}. ${part}. ${status(index)}">${id}</button>`).join('')}
-      </div>
-      <div class="part-readout" aria-live="polite" aria-atomic="true">
-        <div class="eyebrow mono"><span>Деталь ${quest.sectors[current].id}</span></div>
-        <h2>${quest.sectors[current].part}</h2>
       </div>
       <div class="actions">${progress.ready?button('К установке детали','resume-install'):button('Вернуться к карте','map')}</div>
     </section>`;
@@ -80,8 +79,10 @@ const Assembly = (() => {
         readout.querySelector('h2').textContent=part.part;
         canvas.setAttribute('aria-label','Ракета «Восток». '+part.part);
         const scroll=readout.closest('.screen-scroll');
-        if (readout.getBoundingClientRect().bottom > scroll.getBoundingClientRect().bottom)
-          scroll.scrollTop=scroll.scrollHeight;
+        const label=readout.getBoundingClientRect();
+        const view=scroll.getBoundingClientRect();
+        if (label.top < view.top) scroll.scrollTop+=label.top-view.top;
+        else if (label.bottom > view.bottom) scroll.scrollTop+=label.bottom-view.bottom;
         draw();
       }
       buttons.forEach((b,i)=>{

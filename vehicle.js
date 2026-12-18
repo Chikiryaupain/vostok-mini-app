@@ -206,7 +206,7 @@ window.VostokModel = (() => {
   // hides the part, for example the booster at the far side of the rocket.
   function inspectModel(ctx,width,height,scale,originX,originY,index) {
     const [x,z]=anchors[index];
-    const y=Y(z),tx=width*.785;
+    const y=Y(z),tx=width*.81;
     const ty=height*(.5+(22-z)*.007);
     const targetX=originX+x*scale,targetY=originY+y*scale;
     const pixel=width/365;
@@ -217,7 +217,7 @@ window.VostokModel = (() => {
     ctx.beginPath();ctx.arc(targetX,targetY,1.7*pixel,0,PI*2);
     ctx.fillStyle=gold;ctx.fill();
     ctx.beginPath();ctx.moveTo(targetX+4*pixel,targetY);
-    const elbow=Math.max(width*.55,targetX+9*pixel);
+    const elbow=Math.max(originX + width*.11,targetX+9*pixel);
     ctx.lineTo(elbow,targetY);ctx.lineTo(tx-34*pixel,ty);
     ctx.lineTo(tx,ty);
     ctx.setLineDash([3.5*pixel,3*pixel]);ctx.stroke();ctx.setLineDash([]);
@@ -241,7 +241,8 @@ window.VostokModel = (() => {
     if(canvas.height!==height) canvas.height=height;
     const ctx=canvas.getContext('2d');
     const scale=Math.min(height/53,width/23);
-    const originX=width*(inspection===null ? .5 : .378),originY=height/2+22.5*scale;
+    // Leave room for the label in the upper left of the blueprint.
+    const originX=width*(inspection===null ? .5 : .515),originY=height/2+22.5*scale;
     const active=phase!==null && installed<order.length && phase<1;
     const count=active || phase===null ? installed : Math.min(installed+1,order.length);
     const key=[width,height,count,active,inspection===null].join('/');

@@ -312,13 +312,23 @@ const views = {
     ${prizeDialog()}
   </section>`,
   briefing: () => `<section class="screen briefing">
-    ${earth}
-    <div class="card briefing-card">
-      <div class="eyebrow mono mission-label">Новое задание</div>
-      ${title('Исследовательская<br>операция: космос')}
+    <div class="orbit-window">
+      ${earth}
+      <div class="orbit-signal">
+        <button type="button" class="orbit-mark" data-action="replay-signal" aria-label="Повторить анимацию знака задания">
+          <span class="orbit-light" aria-hidden="true"></span>
+          <span class="orbit-triangles" aria-hidden="true">
+            ${['left','right','bottom'].map(side => `<img class="${side}" src="./assets/sector-mark.svg#gold" width="24" height="21" alt="">`).join('')}
+          </span>
+        </button>
+        <div class="eyebrow mono mission-label">Новое задание</div>
+      </div>
+    </div>
+    <div class="briefing-card">
+      ${title('Исследовательская<br>операция: космос','display')}
       <p>Исследуй залы Музея космонавтики. Находи экспонаты, отвечай на вопросы и открывай новые&nbsp;секторы.</p>
     </div>
-    <div class="actions">${button('Начать путешествие', 'instructions')}</div>
+    <div class="actions">${button('Принять задание', 'instructions')}</div>
   </section>`,
   instructions: () => `<section class="screen instructions">
     <div class="card guide">
@@ -336,7 +346,7 @@ const views = {
       </ol>
       <p>Пройди десять этапов, собери ракету и запусти её в ЦУП.</p>
     </div>
-    <div class="actions">${button('Принять задание', 'begin')}</div>
+    <div class="actions">${button('Перейти к карте', 'begin')}</div>
   </section>`,
   map: mapScreen,
   code: codeScreen,
@@ -589,6 +599,14 @@ function restart(firstScreen = 'welcome') {
 function handleAction(action) {
   if (raffle?.action(action)) return;
   switch (action) {
+    case 'replay-signal':
+      for (const layer of app.querySelectorAll('.orbit-light, .orbit-triangles img')) {
+        for (const animation of layer.getAnimations()) {
+          animation.currentTime = 0;
+          animation.play();
+        }
+      }
+      break;
     case 'prizes': showPrizes(); break;
     case 'close-prizes': app.querySelector('#prizes')?.close(); break;
     case 'start': go(progress.started ? initialScreen() : 'briefing'); break;

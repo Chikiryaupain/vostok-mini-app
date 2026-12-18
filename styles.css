@@ -156,7 +156,10 @@ button { cursor: pointer; touch-action: manipulation; }
   left: max(8px, env(safe-area-inset-left, 0px));
   min-height: 44px; width: 44px; padding: 0; font-size: 20px; border-radius: 4px;
 }
-.code-screen > .earth{height:clamp(124px,27cqh,236px);aspect-ratio:auto;flex:none}
+.code-screen > .earth{
+  height:clamp(124px,27cqh,236px);aspect-ratio:auto;flex:none;
+  mask-image:linear-gradient(black 83%,transparent 95%);
+}
 
 .card { padding: 19px; border: 1px solid #fff6; border-radius: 20px; background: var(--paper); color: var(--ink); }
 .card p { color: var(--panel-text); }
@@ -642,12 +645,7 @@ html[data-motion="on"] [data-enter] .sector-credit {
   from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-4px); }
   to { opacity: 1; clip-path: inset(0); transform: none; }
 }
-.briefing { flex: 0 0 auto; }
-.briefing .actions { margin-top: 0; padding-top: 0; }
 .briefing-card p { text-wrap: wrap; }
-.briefing .briefing-card p + p { margin-top: 0; }
-.briefing h1 { font-size: clamp(22px, 7.6vw, 30px); }
-.briefing .primary { font-size: 18px; }
 .telegram .app-shell {
   height: min(var(--tg-viewport-stable-height, 100dvh), var(--visible-height, 100dvh));
 }
@@ -678,13 +676,100 @@ html[data-motion="on"] [data-enter] .sector-credit {
   grid-area: 2 / 1;
 }
 .screen-scroll > .screen { flex: 1 0 auto; }
-.screen-scroll > .briefing {
-  flex: 1 0 0;
-  min-height: min-content;
+/* The orbital window extends to the sides. Only the three pieces of the
+   original sector mark animate, without a separate frame or label shadow. */
+.app-shell[data-screen="briefing"] {
+  background: linear-gradient(to bottom,#173f59bf,#112d40a8 18%,#112d40 94%),var(--grain),var(--background);
 }
-.screen-scroll > .briefing { display: grid; grid-template-rows: minmax(100px, 1fr) auto; }
-.briefing .earth { min-height: 0; aspect-ratio: auto; }
-.briefing .briefing-card { flex: none; }
+[data-screen="briefing"] .screen-scroll {
+  container-type: inline-size;
+  margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+}
+[data-screen="briefing"] .primary-dock .button.primary { min-height:64px; }
+.screen-scroll > .briefing {
+  --mark:clamp(40px,6.65cqh,57px);
+  --hit:clamp(62px,10.5cqh,88px);
+  display:grid;
+  grid-template-rows:minmax(max(206px,57cqw),1fr) auto;
+  gap:0;
+}
+.orbit-window { position:relative; isolation:isolate; }
+.orbit-window .earth {
+  position:absolute; inset:0; z-index:-1;
+  width:auto; aspect-ratio:auto; border-radius:0; background-position:center;
+  /* Keep the screenshot's bottom annotation outside the visible artwork. */
+  mask-image:linear-gradient(to bottom,transparent,#0003 20%,black 46%,black 80%,transparent 95%);
+}
+.orbit-signal {
+  position:absolute; inset:0 0 auto; display:grid; justify-items:center;
+  padding-top:clamp(0px,1.3cqh,14px);
+}
+.orbit-signal .eyebrow.mission-label {
+  color:var(--text); font:600 13px/1.35 var(--mono); letter-spacing:.115em;
+}
+.orbit-signal .mission-label::before { content:none; }
+.orbit-mark {
+  display:grid; place-items:center; position:relative; color:inherit;
+  background:none; padding:0; border:0; border-radius:50%;
+  width:var(--hit); height:var(--hit); -webkit-tap-highlight-color:transparent;
+}
+.orbit-mark:focus:not(:focus-visible) { outline:none; }
+.orbit-light {
+  position:absolute; width:calc(var(--mark) * 2.12); aspect-ratio:1;
+  pointer-events:none; background:radial-gradient(closest-side,#ffbe3e96,transparent);
+  opacity:.54; animation:signal-light 4.4s ease-in-out both;
+}
+.orbit-triangles {
+  display:block; position:relative; width:var(--mark); aspect-ratio:24/21; pointer-events:none;
+  filter:drop-shadow(0 0 3px #ffbe3e80) drop-shadow(0 0 10px #ffbe3e8c);
+}
+/* All three copies use the same SVG. The cuts follow its empty gutters. */
+.orbit-triangles img {
+  position:absolute; inset:0; display:block; width:100%; height:100%;
+  animation:signal-join 490ms var(--motion-out) var(--lag,0ms) both;
+}
+.orbit-triangles .left { clip-path:inset(0 50% 51% 0); --x:-42%; --y:-35%; }
+.orbit-triangles .right { clip-path:inset(0 0 51% 50%); --x:42%; --y:-35%; --lag:58ms; }
+.orbit-triangles .bottom { clip-path:inset(49% 0 0); --x:0%; --y:38%; --lag:116ms; }
+@keyframes signal-join {
+  from { opacity:.12; transform:translate(var(--x),var(--y)); }
+  to { opacity:1; transform:none; }
+}
+@keyframes signal-light {
+  0%,6% { opacity:0; transform:scale(.54); }
+  14% { opacity:1; transform:scale(1.05); }
+  30%,100% { opacity:.54; transform:none; }
+  65% { opacity:.8; transform:scale(1.035); }
+}
+@keyframes signal-fade { from { opacity:.4; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) {
+  .orbit-light { animation:none; }
+  .orbit-triangles img { animation:signal-fade 150ms ease-out var(--lag,0ms) both; }
+}
+.briefing > .briefing-card {
+  gap:clamp(12px,2cqh,20px);
+  padding:2px max(20px,env(safe-area-inset-right,0px)) clamp(14px,2.4cqh,24px) max(20px,env(safe-area-inset-left,0px));
+}
+.briefing .briefing-card h1 {
+  font:400 clamp(32px,11.3cqw,52px)/.99 var(--display);
+  text-transform:uppercase; letter-spacing:.01em;
+}
+.briefing .briefing-card p {
+  margin:0; color:var(--muted); text-wrap:pretty;
+  font:500 clamp(16px,4.3cqw,18px)/1.4 var(--body); letter-spacing:-.012em;
+}
+@media (max-width:340px) {
+  [data-screen="briefing"] .screen-scroll { margin-inline:-12px; }
+  .briefing > .briefing-card { padding-inline:14px; }
+}
+@container(max-height:530px) {
+  .screen-scroll > .briefing { --mark:31px; --hit:51px; grid-template-rows:minmax(max(156px,57cqw),1fr) auto; }
+  .orbit-signal { display:flex; justify-content:center; align-items:center; gap:6px; padding:0; }
+  .briefing .briefing-card h1 { font-size:clamp(29px,9.7cqw,38px); }
+  .briefing > .briefing-card { padding-block:3px 8px; gap:8px; }
+  .briefing .briefing-card p { font-size:15px; line-height:1.28; }
+}
 .briefing-card h1 { font-size: 26.8125px; }
 .briefing-card p { font-size: 16.5px; margin-top: 10px; color: var(--panel-text); }
 .briefing-card .eyebrow.mission-label {
@@ -703,7 +788,7 @@ html[data-motion="on"] [data-enter] .sector-credit {
   content: ""; width: 48px; height: 7px; margin-inline-start: auto;
   background: url("./assets/sector-signal.svg") center / contain no-repeat; opacity: .6;
 }
-:is(.briefing, .code-screen) .briefing-card h1 { font-size: clamp(26px, 7.7vw, 32px); line-height: 1.04; }
+.code-screen .briefing-card h1 { font-size: clamp(26px, 7.7vw, 32px); line-height: 1.04; }
 .instructions .instructions-card h2.eyebrow { color: #855112; font: 600 12px/1.35 var(--mono); letter-spacing: .08em; }
 .result:is(.confirmed, .incorrect) .sector-credit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .result:is(.confirmed, .incorrect) .sector-credit::before {
@@ -881,7 +966,7 @@ html[data-motion="on"] .diamond-light .inner-tracer {
   background: transparent; color: var(--ink); font: 400 24px/1 var(--body);
 }
 /* Only screen navigation replays the entrance sequence. */
-html[data-motion="on"] [data-enter] {
+html[data-motion="on"] [data-enter]:where(:not([data-screen="briefing"])) {
   :is(.hero, .earth, .guide, .assembly-header, .map-top,
       .welcome-intro p, .briefing-card, .instructions-card, .exhibit-photo, .exhibit, .exhibit-guide, .map-art,
       .parts > li, .map-info,

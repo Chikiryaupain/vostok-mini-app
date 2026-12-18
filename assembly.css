@@ -36,19 +36,22 @@
 .payload h2{margin-top:5px;font:600 clamp(21px,6.2vw,27px)/1.16 var(--body);letter-spacing:-.025em}
 .screen-scroll > .assembly{
   display:grid;flex:1 0 auto;min-height:min-content;gap:0;
-  grid-template-rows:auto minmax(312px,1fr) auto auto;
+  --drawing-min:312px;
+  grid-template-rows:auto minmax(var(--drawing-min),1fr) auto;
 }
 .hangar-heading{
-  display:grid;justify-items:center;text-align:center;
-  gap:8px;padding-bottom:16px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;padding-block:4px 16px;
 }
 .hangar-heading h1{
   font:400 clamp(29px,9.3vw,44px)/1 var(--display);
   text-transform:uppercase;letter-spacing:.01em
 }
+.hangar-count{display:flex;align-items:center}
 .hangar-count .part-total{font:400 18px/1 var(--button);white-space:nowrap}
 .hangar-count strong{font:400 24px/1 var(--button)}
 .drawing-board{
+  --detail-size:clamp(15px,5cqw,20px);
   position:relative;min-height:0;
   border-block:1px solid var(--chart-edge);
   background:linear-gradient(to right,#b0d7e00d 1px,transparent 1px) center /36px 36px,
@@ -57,15 +60,10 @@
 }
 .drawing-board .vehicle{top:3%;height:94%}
 .blueprint-measure{
-  position:absolute;left:4%;top:6%;bottom:8%;width:11px;
+  position:absolute;left:4%;top:calc(55px + 2.3 * var(--detail-size));bottom:8%;width:11px;
   background:repeating-linear-gradient(#b0d7e06b 0 1px,transparent 1px 5%) left top/100% 100%,
     repeating-linear-gradient(#b0d7e04d 0 1px,transparent 1px 1%) left top/40% 100% no-repeat;
   border-left:1px solid var(--chart-edge);border-bottom:1px solid #b0d7e06b;
-}
-.blueprint-stamp{
-  position:absolute;right:4%;top:3.5%;
-  color:var(--muted);font:500 11px/1 var(--mono);
-  text-transform:uppercase;letter-spacing:.16em;
 }
 .assembly .select-parts{
   align-items:stretch;gap:0;min-height:64px;
@@ -98,7 +96,18 @@
 .part-readout h2{
   margin-top:5px;font:600 clamp(21px,6.2vw,27px)/1.16 var(--body);letter-spacing:-.025em;
 }
-@container(max-width:330px){
+/* Reserve the same two lines above the ruler for every component. */
+.drawing-board .part-readout{
+  position:absolute;top:clamp(14px,4.5cqw,20px);left:4%;width:41%;
+  min-height:0;padding:0;text-align:left;pointer-events:none;
+}
+.drawing-board .part-readout .eyebrow{justify-content:flex-start;letter-spacing:.08em}
+.drawing-board .part-readout h2{
+  margin-top:6px;font-size:var(--detail-size);line-height:1.15;
+  text-wrap:balance;color:var(--text);
+}
+.blueprint .select-parts{margin-bottom:6px}
+@container(max-width:286px){
   .assembly .select-parts{
     grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));
     grid-template-rows:repeat(2,44px);gap:2px 6px;
@@ -110,7 +119,7 @@
   .app-shell:is([data-screen="assembly"],[data-screen="unlocked"]) .primary{font-size:14px}
 }
 @container(max-height:610px){
-  .screen-scroll > .assembly{grid-template-rows:auto minmax(252px,1fr) auto auto}
+  .screen-scroll > .assembly{--drawing-min:252px}
 }
 @container(max-height:680px){
   .screen-scroll > .hangar{gap:12px;padding-bottom:6px}
