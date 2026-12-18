@@ -1,5 +1,5 @@
-// Orthographic projection of the supplied GLB. Render the mesh once per
-// viewpoint, then move its canvas and the HTML pins with the same camera.
+// Keep projected geometry for each view. Only the camera's current window
+// needs a bitmap, even at maximum zoom on a high-density phone.
 const MuseumView = (() => {
   const cache = new Map();
   const mesh = name => window.museumMeshes.find(m => m.name === name);
@@ -23,22 +23,17 @@ const MuseumView = (() => {
     const left = Math.min(...xs)-4, top = Math.min(...ys)-6;
     const w = Math.max(...xs)+4-left, h = Math.max(...ys)+4-top;
     const point = (x,z,y) => {const p = project(x,z,y); return [p[0]-left,p[1]-top]};
-    const canvas = document.createElement('canvas');
-    const ratio = Math.min(32,2920/Math.max(w,h));
-    canvas.width = Math.ceil(w*ratio);
-    canvas.height = Math.ceil(h*ratio);
-    const ctx = canvas.getContext('2d');
-    ctx.scale(canvas.width/w,canvas.height/h);
-    ctx.translate(-left,-top);
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-
-    function face(points,fill,edge,width=.1) {
-      ctx.beginPath();
-      points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
-      ctx.closePath();
-      if (fill) {ctx.fillStyle=fill;ctx.fill()}
-      if (edge) {ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke()}
+    // The floor, route and individual exhibits are in painter's order.
+    // Keep the paths so zooming never has to project or sort the GLB again.
+    const layers=[{paths:[],x0:-Infinity,x1:Infinity,y0:-Infinity,y1:Infinity}];
+    function add(path,fill,edge,width,alpha=1,dash=null) {
+      layers[layers.length-1].paths.push({path,fill,edge,width,alpha,dash});
+    }
+    function face(points,fill,edge,width=.1,alpha=1) {
+      const path=new Path2D();
+      points.forEach(([x,y],i) => i ? path.lineTo(x,y) : path.moveTo(x,y));
+      path.closePath();
+      add(path,fill,edge,width,alpha);
     }
     // Extract the silhouettes and creases. Edges shared by two coplanar
     // triangles disappear, while the ribs of the supplied models remain.
@@ -52,12 +47,12 @@ const MuseumView = (() => {
         const n=first.normal;
         first.visible=n[0]*normal[0]+n[1]*normal[1]+n[2]*normal[2]<limit;
       }
-      ctx.beginPath();
+      const path=new Path2D();
       for(const {p,q,visible} of pairs.values()){
         if(!visible)continue;
-        ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
+        path.moveTo(p[0],p[1]);path.lineTo(q[0],q[1]);
       }
-      ctx.strokeStyle=stroke;ctx.lineWidth=line;ctx.stroke();
+      add(path,null,stroke,line);
     }
     function faces(node,dx=0) {
       const tris=[];
@@ -143,9 +138,8 @@ const MuseumView = (() => {
         const [u,v]=project(x,z);line.lineTo(u,v);
       }
     });
-    ctx.strokeStyle='#06080c9c';ctx.lineWidth=.47;ctx.stroke(line);
-    ctx.strokeStyle='#ffcf69';ctx.lineWidth=.23;
-    ctx.setLineDash([.68,.74]);ctx.stroke(line);ctx.setLineDash([]);
+    add(line,null,'#06080c9c',.47);
+    add(line,null,'#ffcf69',.23,1,[.68,.74]);
 
     const models=objects.filter(m=>/^(EX_|AM_)/.test(m.name)&&!m.name.startsWith('AM_vitr'));
     const geometry=models.map(node=>{
@@ -161,18 +155,51 @@ const MuseumView = (() => {
     }).sort((a,b)=>a.center[2]-b.center[2]);
     for(const {node,tris,center,r} of geometry){
       const exhibit=node.name.startsWith('EX_');
-      if(exhibit&&r<4.2){
-        ctx.beginPath();ctx.ellipse(center[0],center[1],r+.2,(r+.2)*a,0,0,Math.PI*2);
-        ctx.strokeStyle='#bfe0ff72';ctx.lineWidth=.11;ctx.stroke();
+      const ring=exhibit&&r<4.2 ? r+.2 : 0;
+      const layer={paths:[],x0:center[0]-ring,x1:center[0]+ring,y0:center[1]-ring*a,y1:center[1]+ring*a};
+      layers.push(layer);
+      if(ring){
+        const path=new Path2D();
+        path.ellipse(center[0],center[1],ring,ring*a,0,0,Math.PI*2);
+        add(path,null,'#bfe0ff72',.11);
       }
       for(const {ps,light} of tris){
-        ctx.globalAlpha=exhibit ? .17+light*.23 : .16;
-        face(ps,exhibit?'#8fc4ff':'#bfc9d9');
+        for(const [x,y] of ps){
+          layer.x0=Math.min(layer.x0,x);layer.x1=Math.max(layer.x1,x);
+          layer.y0=Math.min(layer.y0,y);layer.y1=Math.max(layer.y1,y);
+        }
+        face(ps,exhibit?'#8fc4ff':'#bfc9d9',null,0,exhibit ? .17+light*.23 : .16);
       }
-      ctx.globalAlpha=1;
       edges(tris,exhibit?'#bfe0ffc9':'#bfc9d978',exhibit ? .095 : .08,exhibit?30:20);
     }
-    const view={canvas,point,w,h,nearestFloor};
+    function draw(ctx,scale,x,y) {
+      const {width,height}=ctx.canvas;
+      ctx.resetTransform();
+      ctx.clearRect(0,0,width,height);
+      ctx.setTransform(scale,0,0,scale,x-left*scale,y-top*scale);
+      ctx.lineJoin='round';
+      ctx.lineCap='round';
+      // Cull entire exhibits, allowing for the outer half of their stroke.
+      const x0=left-x/scale-.25,y0=top-y/scale-.25;
+      const x1=left+(width-x)/scale+.25,y1=top+(height-y)/scale+.25;
+      for(const layer of layers){
+        if(layer.x1<x0||layer.x0>x1||layer.y1<y0||layer.y0>y1)continue;
+        for(const {path,fill,edge,width,alpha,dash} of layer.paths){
+          ctx.globalAlpha=alpha;
+          if(fill){ctx.fillStyle=fill;ctx.fill(path)}
+          if(edge){
+            ctx.strokeStyle=edge;
+            // Keep fine contours legible in the overview as well.
+            ctx.lineWidth=fill ? width : Math.max(width,.85/scale);
+            if(dash)ctx.setLineDash(dash);
+            ctx.stroke(path);
+            if(dash)ctx.setLineDash([]);
+          }
+        }
+      }
+      ctx.globalAlpha=1;
+    }
+    const view={draw,point,w,h,nearestFloor};
     cache.set(overhead,view);
     return view;
   }

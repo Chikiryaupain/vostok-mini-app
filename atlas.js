@@ -51,19 +51,53 @@ const QuestAtlas = (() => {
     let pins=[], captions=[], movement=0, refresh=0, disposed=false;
     const surface=document.createElement('canvas');
     world.append(surface);
-    let quality=0;
-    function raster(){
-      // Downsample the projected geometry at the display resolution. A few
-      // discrete detail levels keep the small walls crisp without painting
-      // tens of thousands of triangles on every movement.
-      const k=Math.min(model.canvas.width/model.w,unit*Math.max(1.7,Math.min(2.5,devicePixelRatio||1))*(zoom>2.25?4:zoom>1.25?2:1));
-      if(k===quality)return;
-      quality=k;
-      surface.width=Math.round(model.w*k);
-      surface.height=Math.round(model.h*k);
-      const ctx=surface.getContext('2d');
-      ctx.imageSmoothingQuality='high';
-      ctx.drawImage(model.canvas,0,0,surface.width,surface.height);
+    const ctx=surface.getContext('2d');
+    // Do not scale up a full-floor bitmap. Keep one window in device pixels
+    // and a little space around it for panning. Cap the backing store on
+    // unusually large screens, irrespective of how far the user zooms.
+    const maxPixels=5400000, maxSide=4096;
+    let frame=null, refine=0;
+    function raster(x,y,settled=false){
+      const dpr=Math.min(devicePixelRatio||1,maxSide/Math.max(width,height),Math.sqrt(maxPixels/(width*height)));
+      const w=Math.ceil(width*dpr),h=Math.ceil(height*dpr),scale=unit*zoom*dpr;
+      const factor=frame ? scale/frame.scale : 1;
+      let tx=frame ? Math.round(x*dpr-frame.x*factor) : 0;
+      let ty=frame ? Math.round(y*dpr-frame.y*factor) : 0;
+      const covered=frame && frame.dpr===dpr &&
+        (frame.fullX || (tx<=0 && tx+surface.width*factor>=w)) &&
+        (frame.fullY || (ty<=0 && ty+surface.height*factor>=h));
+      cancelAnimationFrame(refine);
+      if(!covered || factor>1.6 || (factor!==1 && (settled || zoom===1 || zoom===maxZoom))){
+        const spare=Math.max(0,Math.min(.4,Math.sqrt(maxPixels/(w*h))-1,maxSide/Math.max(w,h)-1));
+        // Keep CSS dimensions integral on 2x/3x screens. Otherwise a WebView
+        // can resample one axis even when the zoom is exactly right.
+        const extent=(units,size)=>Math.ceil(dpr*Math.min(
+          Math.ceil((units*scale+1)/dpr),size+2*Math.floor(size*spare/2)
+        ));
+        const sw=extent(model.w,width),sh=extent(model.h,height);
+        const fullX=sw>=model.w*scale+1,fullY=sh>=model.h*scale+1;
+        if(surface.width!==sw)surface.width=sw;
+        if(surface.height!==sh)surface.height=sh;
+        world.style.width=sw/dpr+'px';
+        world.style.height=sh/dpr+'px';
+        tx=fullX ? Math.floor(x*dpr) : Math.round((w-sw)/2);
+        ty=fullY ? Math.floor(y*dpr) : Math.round((h-sh)/2);
+        frame={dpr,scale,x:x*dpr-tx,y:y*dpr-ty,fullX,fullY};
+        model.draw(ctx,scale,frame.x,frame.y);
+      }else if(factor!==1){
+        // Wait for quiet frames, not a timer that could fire mid-gesture
+        // when a slow WebView takes longer than usual to present a frame.
+        let idle=0;
+        const start=performance.now();
+        function sharpen(now){
+          if(disposed || refresh)return;
+          if(++idle<3 || now-start<55)refine=requestAnimationFrame(sharpen);
+          else raster(...screenPos([0,0]),true);
+        }
+        refine=requestAnimationFrame(sharpen);
+      }
+      const k=scale/frame.scale;
+      world.style.transform='translate3d('+tx/dpr+'px,'+ty/dpr+'px,0)'+(k===1?'':' scale('+k+')');
     }
     const pointers=new Map();
     const maxZoom=5;
@@ -131,8 +165,7 @@ const QuestAtlas = (() => {
       if(disposed || !width || !height)return;
       constrain();
       const [x,y]=screenPos([0,0]);
-      raster();
-      world.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+zoom+')';
+      raster(x,y);
       layoutPins();
       const occupied=[];
       for(const pin of pins){
@@ -181,7 +214,7 @@ const QuestAtlas = (() => {
       const lead=!overhead&&i===0?Math.min((base-sky)*.16,unit*z*9):0;
       moveTo(z,(model.w/2-x)*unit*z,(model.h/2-y)*unit*z+lead,animate);
     }
-    function resize(){
+    function resize(repaint=true){
       if(disposed)return;
       const w=pane.clientWidth,h=pane.clientHeight;
       const top=compact ? info.offsetTop+info.offsetHeight : topBar.offsetTop+topBar.offsetHeight;
@@ -193,16 +226,16 @@ const QuestAtlas = (() => {
       sky=top;base=bottom;
       midY=(sky+base)/2;
       unit=Math.min((w-50)/model.w,Math.max(104,base-sky-66)/model.h);
-      world.style.width=model.w*unit+'px';world.style.height=model.h*unit+'px';
+      frame=null;
       if(oldUnit){dx*=unit/oldUnit;dy*=unit/oldUnit}
-      paint();
+      if(repaint)paint();
     }
     const statusText=i=>i===-1?'Партнёр':i===active()&&progress.ready?'Деталь получена':({active:'Текущее задание',locked:'Закрыто',opened:'Пройдено'})[sectorStatus(i)];
     const name=i=>i===-1?partner.name:quest.sectors[i].name;
-    function prepare(){
+    function prepare(viewMode){
       key=overhead;
       model=MuseumView.make(overhead);
-      quality=0;lastScale=0;
+      lastScale=0;
       labels.replaceChildren();
       pins=marks.map(i=>{
         const el=document.createElement('button');
@@ -241,9 +274,13 @@ const QuestAtlas = (() => {
       tilt.textContent=overhead?'3D':'2D';tilt.setAttribute('aria-label',overhead?'Показать объёмную карту':'Посмотреть сверху');
       const saved=memory.get(key);
       zoom=saved?.zoom||1;dx=dy=0;width=height=unit=0;
-      resize();
-      if(saved){dx=saved.x*unit;dy=saved.y*unit;paint()}
-      else if(!overhead)focusPoint(selected,false);
+      resize(false);
+      if(viewMode==='fit')moveTo(1,0,0,false);
+      else if(viewMode==='focus' || (!saved && !overhead))focusPoint(selected,false);
+      else {
+        if(saved){dx=saved.x*unit;dy=saved.y*unit}
+        paint();
+      }
     }
     function detail(){
       const isPartner=selected===-1;
@@ -265,9 +302,8 @@ const QuestAtlas = (() => {
       if(act==='fit')moveTo(1,0,0);
       if(act==='tilt'){
         const full=zoom===1&&!dx&&!dy;
-        remember();overhead=!overhead;prepare();detail();
-        if(full)moveTo(1,0,0,false);
-        else focusPoint(selected,false);
+        remember();overhead=!overhead;
+        prepare(full?'fit':'focus');detail();
       }
       if(act==='more'||act==='less'){
         const z=clamp(zoom*(act==='more'?1.45:1/1.45),1,maxZoom);
@@ -406,12 +442,15 @@ const QuestAtlas = (() => {
       const [u,v]=screenPos(pin.pos);
       if(pin.el.classList.contains('outside')||u<32||u>width-32||v<sky+22||v>base-22)focusPoint(pin.i,false);
     });
-    prepare();detail();
-    if(followNext){if(zoom!==1||!blueprint)focusPoint(selected,false);followNext=false}
+    const follow=followNext && (!blueprint || (memory.get(overhead)?.zoom||1)!==1);
+    prepare(follow?'focus':'restore');detail();
+    followNext=false;
     const observer=new ResizeObserver(resize);
     for(const element of [pane,topBar,nav,info,primary])observer.observe(element);
     return {select,dispose(){
       remember();disposed=true;observer.disconnect();
+      cancelAnimationFrame(refine);
+      surface.width=surface.height=0;
       cancelAnimationFrame(movement);cancelAnimationFrame(refresh);
     }};
   }
