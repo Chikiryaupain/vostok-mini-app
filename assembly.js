@@ -6,7 +6,7 @@ const Assembly = (() => {
   function status(index) {
     if(index<progress.opened)return 'Установлена';
     if(index===progress.opened && progress.ready)return 'К установке';
-    return 'После задания '+quest.sectors[index].id;
+    return 'Ещё не получена';
   }
   const meter=()=>`<div class="assembly-meter" role="progressbar" aria-label="Установлено деталей" aria-valuenow="${progress.opened}" aria-valuemin="0" aria-valuemax="${total}">
       ${quest.sectors.map((_,i)=>`<span class="${i<progress.opened?'collected':''}"></span>`).join('')}
@@ -17,13 +17,12 @@ const Assembly = (() => {
     const part=quest.sectors[progress.opened];
     return `<section class="screen hangar">
       <div class="hangar-intro">
-        <p class="eyebrow mono mission-label">Сборка ракеты</p>
         ${title('Сектор '+part.id+' открыт')}
       </div>
       <div class="launchpad">
         <div class="projection">${drawing}</div>
         <div class="inventory">
-          <div class="inventory-line"><span>Установлено</span>${count()}</div>
+          <div class="inventory-line">${count()}</div>
           ${meter()}
         </div>
       </div>
@@ -39,10 +38,7 @@ const Assembly = (() => {
     return `<section class="screen assembly">
       <div class="hangar-heading">
         ${title('Сборка ракеты')}
-        <div class="hangar-count">
-          <span class="eyebrow mono">Установлено</span>
-          ${count()}
-        </div>
+        <div class="hangar-count"><span class="visually-hidden">Собрано деталей </span>${count()}</div>
       </div>
       <div class="drawing-board">
         ${drawing}
@@ -54,8 +50,7 @@ const Assembly = (() => {
           data-part="${index}" aria-pressed="${index===current}" aria-label="Деталь ${id}. ${part}. ${status(index)}">${id}</button>`).join('')}
       </div>
       <div class="part-readout" aria-live="polite" aria-atomic="true">
-        <div class="eyebrow mono"><span>Деталь ${quest.sectors[current].id}</span>
-          <b>${status(current)}</b></div>
+        <div class="eyebrow mono"><span>Деталь ${quest.sectors[current].id}</span></div>
         <h2>${quest.sectors[current].part}</h2>
       </div>
       <div class="actions">${progress.ready?button('К установке детали','resume-install'):button('Вернуться к карте','map')}</div>
@@ -82,9 +77,11 @@ const Assembly = (() => {
         inspection=i;
         buttons[i].setAttribute('aria-pressed','true');
         readout.querySelector('span').textContent='Деталь '+part.id;
-        readout.querySelector('b').textContent=status(i);
         readout.querySelector('h2').textContent=part.part;
         canvas.setAttribute('aria-label','Ракета «Восток». '+part.part);
+        const scroll=readout.closest('.screen-scroll');
+        if (readout.getBoundingClientRect().bottom > scroll.getBoundingClientRect().bottom)
+          scroll.scrollTop=scroll.scrollHeight;
         draw();
       }
       buttons.forEach((b,i)=>{

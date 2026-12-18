@@ -52,7 +52,7 @@
 .draw-hero::after {
   content: "";
   position: absolute; right: 14%; top: 7%; width: 7%; aspect-ratio: 1;
-  background: url("./assets/kv-orbit.png") 10.4% 30.3% / 282% auto no-repeat;
+  background: url("./assets/kv-orbit.webp") 10.4% 30.3% / 282% auto no-repeat;
   mask-image: radial-gradient(closest-side, black 64%, transparent);
 }
 .draw .operation-label { justify-content: flex-start; font-size: 12px; letter-spacing: .08em; margin-bottom: 12px; }
@@ -98,12 +98,33 @@
 .draw-field small { color: #855112; font-size: 14px; margin-top: 6px; display: block; }
 .draw-field small[hidden] { display: none; }
 .draw-field .draw-error { font-weight: 600; scroll-margin-block: 12px; }
-.draw .draw-status { padding: var(--gutter); mask: none; }
-.draw .draw-status h2 { margin-bottom: 10px; font-size: 22px; line-height: 1.15; }
-.draw-connection .draw-hero { flex: 0 0 auto; min-height: clamp(194px, 31cqh, 308px); margin-block: auto -22px; }
-.draw-connection .draw-phones { width: min(46%, 26cqh); }
-.draw-connection .draw-heading .display { font-size: min(11cqw, 46px); }
-.draw-connection .draw-status { margin-bottom: auto; }
+.draw-connection .draw-heading {
+  text-align: center;
+  padding-top: clamp(12px, 3cqh, 30px);
+}
+.draw-connection .operation-label { justify-content: center; }
+.draw-connection .display { font-size: min(13.6cqw, 52px); line-height: 1.03; }
+.draw-connection .draw-hero {
+  flex: 1 0 188px;
+  justify-content: center;
+  margin-block: 0;
+  padding: 0;
+  background: radial-gradient(ellipse closest-side, #b0d7e036, transparent);
+}
+.draw-connection .draw-phones {
+  position: relative; inset: auto;
+  width: min(78%, 44cqh);
+  max-height: 86%; object-fit: contain;
+  transform: rotate(-8deg);
+}
+.draw-connection .draw-hero::before {
+  width: 124%; height: 35%; left: -12%; top: 34%;
+  mask-image: linear-gradient(to right, transparent, black 14% 86%, transparent);
+  border-width: 2px 6px 1px 5px;
+}
+.draw-connection .draw-hero::after { top: 17%; right: 9%; }
+.app-shell[data-screen="drawError"] { padding-bottom: calc(12px + var(--safe-bottom)); }
+
 .button[form="entry-form"]:disabled { cursor: progress; }
 .draw-field input[aria-invalid="true"] { outline: 2px solid #855112; outline-offset: -2px; }
 .draw-skip, .demo-alt { min-height: 44px; font-size: 14px; }
@@ -111,7 +132,7 @@
 .app-shell:has(.demo-alt) .primary { padding-inline: 8px; }
 @container (height < 720px) {
   .draw-winners:has(.draw-list) .draw-hero { min-height: 138px; }
-  .app-shell:has(.demo-alt) .primary { min-height: 56px; }
+  .app-shell:not([data-screen="drawError"]):has(.demo-alt) .primary { min-height: 56px; }
 }
 .draw-link {
   display: inline; border: 0; padding: 0; color: var(--ink); background: transparent;
@@ -171,7 +192,7 @@
 .prize-badge[data-results] .prize-label { font-size: clamp(13px, min(4.5cqw, 2cqh), 17px); }
 @container (height < 500px) {
   .draw-field { scroll-margin-block: 8px; }
-  .primary-dock .button.primary { min-height: 48px; }
+  :where(.app-shell:not([data-screen="assembly"],[data-screen="unlocked"],[data-screen="code"],[data-screen="drawError"])) .primary-dock .button.primary { min-height: 48px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-enter] .draw-hero { animation: frame-in .32s var(--motion-out) backwards; }

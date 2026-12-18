@@ -4,8 +4,24 @@ function raffleBanner(tag, heading) {
       <p class="eyebrow operation-label">${tag}</p>
       ${title(heading, 'display')}
     </div>
-    <img class="draw-phones" src="./assets/realme-pair.png" width="416" height="416" alt="">
+    <img class="draw-phones" src="./assets/realme-pair.webp" width="416" height="416" alt="">
   </div>`;
+}
+
+function raffleCheckScreen(reopen = false, close = false) {
+  const hasAction = !reopen || close;
+  const heading = reopen ? 'Открой квест заново<br>через Telegram' : 'Не удалось<br>проверить заявку';
+  return `<section class="screen draw draw-connection">
+    <div class="draw-heading" role="alert">
+      <p class="eyebrow operation-label">Тест · realme</p>
+      ${title(heading, 'display')}
+    </div>
+    <div class="prize-cover draw-hero" aria-hidden="true">
+      <img class="draw-phones" src="./assets/realme-pair.webp" width="416" height="416" alt="">
+    </div>
+    ${close ? button('Закрыть квест', 'draw-close') : !reopen ? button('Повторить попытку', 'draw-retry') : ''}
+    ${button('На главную', 'draw-home', hasAction ? 'ghost demo-alt' : 'primary')}
+  </section>`;
 }
 
 // Shared participant screens. The offline demo, local organizer and Telegram client have separate data sources.
@@ -364,16 +380,7 @@ function createTelegramRaffle() {
   function drawError() {
     const reopen = reason === 'invalid_telegram' || reason === 'reopen';
     const close = reopen && typeof telegram?.close === 'function';
-    const extra = !reopen || close;
-    return `<section class="screen draw draw-connection">
-      ${raffleBanner('Тест · realme', 'Не удалось<br>проверить<br>заявку')}
-      <div class="card ticket draw-status" role="alert">
-        <h2>${reopen ? 'Открой квест заново' : 'Нет связи с сервером'}</h2>
-        <p>${describe(reason)}</p>
-      </div>
-      ${close ? button('Закрыть квест', 'draw-close') : extra ? button('Повторить попытку', 'draw-retry') : ''}
-      ${button('На главную', 'draw-home', extra ? 'ghost demo-alt' : 'primary')}
-    </section>`;
+    return raffleCheckScreen(reopen, close);
   }
 
   function home() {

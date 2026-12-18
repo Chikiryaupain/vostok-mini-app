@@ -18,8 +18,8 @@
   --text: #fff9ee;
   --muted: #e0edf1;
   --gold: #ffbe3e;
-  --paper: linear-gradient(#fff5e54d, #fff5e54d), var(--panel) url("./assets/kv-paper.png") center / cover no-repeat;
-  --grain: url("./assets/kv-blue.png") 0 0 / 95px 77px repeat;
+  --paper: linear-gradient(#fff5e54d, #fff5e54d), var(--panel) url("./assets/kv-paper.webp") center / cover no-repeat;
+  --grain: url("./assets/kv-blue.webp") 0 0 / 95px 77px repeat;
   --body: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   --mono: "SF Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   --button: "VCR OSD Mono [RUS by Daymarius]", var(--mono);
@@ -77,7 +77,7 @@ button { cursor: pointer; touch-action: manipulation; }
 }
 .app-shell::before {
   z-index: -2;
-  background: url("./assets/kv-type.png") center top / 100% auto no-repeat;
+  background: url("./assets/kv-type.webp") center top / 100% auto no-repeat;
   mask-image: linear-gradient(black, transparent 185px);
   --texture-strength: .28;
   opacity: var(--texture-strength);
@@ -86,7 +86,7 @@ button { cursor: pointer; touch-action: manipulation; }
   z-index: 3;
   bottom: auto;
   height: 5px;
-  background: url("./assets/kv-trim.png") left top / 55% 100% no-repeat, #eda92d;
+  background: url("./assets/kv-trim.webp") left top / 55% 100% no-repeat, #eda92d;
 }
 .app-shell[data-screen="welcome"] {
   padding-bottom: max(24px, calc(16px + var(--safe-bottom)));
@@ -156,7 +156,6 @@ button { cursor: pointer; touch-action: manipulation; }
   left: max(8px, env(safe-area-inset-left, 0px));
   min-height: 44px; width: 44px; padding: 0; font-size: 20px; border-radius: 4px;
 }
-.app-shell[data-screen="mission"] .result-tag{align-self:center}
 .code-screen > .earth{height:clamp(124px,27cqh,236px);aspect-ratio:auto;flex:none}
 
 .card { padding: 19px; border: 1px solid #fff6; border-radius: 20px; background: var(--paper); color: var(--ink); }
@@ -223,7 +222,7 @@ button { cursor: pointer; touch-action: manipulation; }
   aspect-ratio: 1;
   top: 30%;
   right: 4.5%;
-  background: url("./assets/kv-orbit.png") 10.4% 30.3% / 282% auto no-repeat;
+  background: url("./assets/kv-orbit.webp") 10.4% 30.3% / 282% auto no-repeat;
   mask-image: radial-gradient(closest-side, black 64%, transparent);
 }
 .welcome-intro {
@@ -240,7 +239,7 @@ button { cursor: pointer; touch-action: manipulation; }
   background: var(--paper);
 }
 .welcome-intro p {
-  font-size: clamp(18px, min(6.1vw, 3cqh), 26px);
+  font-size: clamp(20px, min(6.8vw, 3.8cqh), 28px);
   letter-spacing: -.025em;
   line-height: 1.15;
 }
@@ -326,7 +325,7 @@ button { cursor: pointer; touch-action: manipulation; }
   max-width: 100%;
   max-height: calc(var(--visible-height, 100dvh) - var(--safe-top) - 12px);
   padding: 0;
-  background: linear-gradient(#fff5e5ad, #fff5e5ad), var(--panel) url("./assets/kv-paper.png") center / 100% auto repeat-y;
+  background: linear-gradient(#fff5e5ad, #fff5e5ad), var(--panel) url("./assets/kv-paper.webp") center / 100% auto repeat-y;
   color: var(--ink);
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -402,7 +401,7 @@ button { cursor: pointer; touch-action: manipulation; }
   width: 100%;
   aspect-ratio: 4 / 3;
   border-radius: 20px;
-  background: #0b1926 url("./assets/observation-deck.png") center 68% / cover no-repeat;
+  background: #0b1926 url("./assets/orbit.webp") center 82% / cover no-repeat;
 }
 .briefing, .instructions, .code-screen { gap: 8px; }
 .briefing-card { display: grid; align-content: start; gap: 9px; }
@@ -469,14 +468,8 @@ button { cursor: pointer; touch-action: manipulation; }
 .code-slots b { color: #577285; font-weight: inherit; }
 .code-slots b[data-value]:not([data-value=""]) { color: var(--ink); font-weight: 700; }
 html[data-motion="on"] .code-field::after { transition: transform 160ms ease-out, opacity 120ms ease; }
-html[data-motion="on"] .complete .code-slots b { animation: digit-wave 900ms ease-in-out calc(var(--order) * 85ms) 2; }
-@keyframes digit-wave { 50% { opacity: .45; } }
-.rejecting .code-field::after { opacity: 1; border-color: #b63142; }
-html[data-motion="on"] .rejecting .code-field::after { transition-duration: 290ms; }
-html[data-motion="on"] .rejecting .code-slots b { animation: clear-digit 170ms ease-in forwards; }
-@keyframes clear-digit { to { opacity: 0; transform: translateY(-35%); } }
 .code-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.code-slots span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 16px; background: #e2e8e5; color: var(--ink); font: 500 26px/1 var(--body); }
+.code-slots span { display: grid; place-items: center; height: 64px; border-radius: 16px; background: #e2e8e5; color: var(--ink); font: 500 26px/1 var(--body); }
 .code-field input {
   position: absolute; inset: 0; min-width: 0; width: 100%; height: 100%;
   border: 0; opacity: 0; font-size: 16px; cursor: text;
@@ -729,7 +722,6 @@ html[data-motion="on"] [data-enter] .sector-credit {
 .welcome .hero { min-height: 0; }
 @media (max-height: 540px) {
   .welcome .display { font-size: 46px; padding-block-start: 8px; }
-  .welcome-intro p { font-size: 18px; }
   .app-shell[data-screen="welcome"] .screen-scroll { overflow-y: auto; }
   .screen-scroll > .welcome { flex: 1 0 auto; min-height: 371px; }
   .hero-portrait { background-size: 250px auto; }
@@ -874,7 +866,7 @@ html[data-motion="on"] .diamond-light .inner-tracer {
 .screen-scroll > .code-screen { flex: none; }
 .code-screen > .exhibit-photo {
   position: relative; width: 100%; aspect-ratio: 4 / 3;
-  max-height: clamp(190px, calc(30cqh - 26px), 350px);
+  flex: none;
   padding: 0; overflow: hidden;
 }
 .exhibit-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -890,7 +882,7 @@ html[data-motion="on"] .diamond-light .inner-tracer {
 }
 /* Only screen navigation replays the entrance sequence. */
 html[data-motion="on"] [data-enter] {
-  :is(.hero, .earth, .guide, .assembly-header, .map-top, .result-tag,
+  :is(.hero, .earth, .guide, .assembly-header, .map-top,
       .welcome-intro p, .briefing-card, .instructions-card, .exhibit-photo, .exhibit, .exhibit-guide, .map-art,
       .parts > li, .map-info,
       .result-footer, .primary-dock:not(:empty)) {
@@ -904,9 +896,6 @@ html[data-motion="on"] [data-enter] {
   .parts > li:nth-child(n+7) { --enter-delay: 250ms; }
   .primary-dock { --enter-delay: 285ms; }
   .result-center :is(h1, p) { animation: result-fade 260ms ease-out var(--enter-delay) backwards; }
-  @media (prefers-reduced-motion: no-preference) {
-    .code-entry:not([hidden]) { animation: frame-in 150ms var(--motion-out); }
-  }
 }
 @keyframes result-fade { from { opacity: 0; } }
 @keyframes frame-in {

@@ -1,45 +1,58 @@
-/* Keep the question scrollable all the way behind the floating action.
-   The tail follows both the answer form and the measured keyboard height. */
-.app-shell[data-screen="code"] {
+/* Float the initial action. Once typing, the input occupies its own grid
+   row above the keyboard, outside the question's scrollable area. */
+.app-shell[data-screen="code"]:has(#code-form[hidden]) {
   --dock-inset: calc(16px + var(--safe-bottom));
-  --question-tail: calc(var(--dock-space) + var(--dock-inset));
+  --question-tail: calc(var(--dock-space) + var(--dock-inset) + 10px);
   grid-template-rows: minmax(0, 1fr);
 }
-.app-shell[data-screen="code"] .floating-controls {
+.app-shell[data-screen="code"]:has(#code-form[hidden]) .floating-controls {
   grid-area: 1 / 1;
 }
-.app-shell[data-screen="code"] .screen-scroll {
-  margin-bottom: calc(var(--answer-keyboard-space, 0px) - var(--dock-inset));
+.app-shell[data-screen="code"]:has(#code-form[hidden]) .screen-scroll {
+  margin-bottom: calc(-1 * var(--dock-inset));
   scroll-padding-bottom: var(--question-tail);
-  mask-image: linear-gradient(black calc(100% - var(--question-tail)), transparent calc(100% - var(--dock-inset)));
+  mask-image: linear-gradient(black calc(100% - var(--question-tail)), transparent calc(100% - var(--question-tail) + 20px));
 }
-.app-shell[data-screen="code"] .screen-scroll::after {
+.app-shell[data-screen="code"]:has(#code-form[hidden]) .screen-scroll::after {
   content: "";
   flex: 0 0 var(--question-tail);
 }
 .app-shell[data-screen="code"] .primary-dock > :is(.primary, .code-entry) {
   box-shadow: 0 4px 16px #0e2f4640;
 }
-.code-screen > .exhibit p { margin-top: 0; }
+.app-shell[data-screen="code"]:has(#code-form:not([hidden])) .screen-scroll {
+  container: question / size;
+}
+/* When there is only room for one card, show the full question first.
+   The photo and description remain accessible by scrolling up. */
+@container question (height < 240px) {
+  .code-screen .exhibit-guide.guide {
+    min-height: 100cqh;
+    gap: clamp(5px, calc(15cqh - 22px), 12px);
+    padding: clamp(12px, calc(14cqh - 12px), 19px);
+    grid-template-columns: minmax(0,1fr) auto;
+    align-content: center;
+  }
+  .code-screen .exhibit-guide.guide :is(.eyebrow, .display) { padding-right: 0; }
+  .code-screen .exhibit-guide.guide .display {
+    font-size: clamp(32px, 20cqh, 46px); min-height: 34px; line-height: 1.05;
+  }
+  .code-screen .exhibit-guide.guide .avatar {
+    position: static; grid-area: 1 / 2 / 3; align-self: center;
+    width: clamp(52px, 32cqh, 74px); height: auto;
+  }
+  .code-screen .exhibit-guide.guide p {
+    grid-column: 1 / -1; padding-top: 10px; font-size: clamp(15px, 5cqw, 17px);
+  }
+}
+.code-screen > .exhibit { gap: 10px; }
+.code-screen > .exhibit p { margin-top: 10px; }
 .code-screen > .exhibit-guide { gap: 12px; }
 
-/* Preserve the answer above the button at typical Telegram sheet heights.
-   Longer questions can still use the full scroll area. */
-@container (max-height: 780px) {
-  .code-screen > .exhibit-photo {
-    max-height: clamp(150px, calc(48cqh - 119px - 58px), 30cqh);
-  }
-  .code-screen :is(.exhibit, .exhibit-guide) { padding: 15px; }
-  .code-screen > .exhibit { gap: 7px; }
-  .code-screen > .exhibit-guide { gap: 8px; }
-  .code-screen > .exhibit-guide p { padding-top: 10px; font-size: 16px; }
-  .code-screen > .exhibit-guide .display { font-size: 40px; line-height: 43px; min-height: 43px; }
-  .code-screen > .exhibit-guide .avatar { width: 66px; height: 66px; top: 13px; right: 15px; }
-}
-@container (max-height: 630px) {
-  .code-screen > .exhibit h1 { font-size: 24px; }
-  .code-screen :is(.exhibit, .exhibit-guide) p { font-size: 15px; }
-  .app-shell[data-screen="code"] .primary { min-height: 54px; }
+@container (max-width: 325px) {
+  .code-screen > .exhibit h1 { font-size: 25px; }
+  .code-screen .exhibit-guide .display { font-size: 40px; }
+  .code-screen .exhibit-guide .avatar { width: 72px; height: 72px; right: 14px; }
 }
 
 /* The tops of the horns just reach into the wordmark. Keep the phone

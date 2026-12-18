@@ -104,8 +104,31 @@ const brand = `<span class="brand" aria-hidden="true">
   <img src="./assets/museum.svg" width="982" height="221" alt="">
 </span>`;
 const earth = `<div class="earth" aria-hidden="true"></div>`;
-const avatar = '<img class="avatar" src="./assets/yvonne-guide.png" width="82" height="82" alt="">';
-const exhibitPhoto = id => `./assets/exhibits/${id}.png`;
+const avatar = '<img class="avatar" src="./assets/yvonne-guide.webp" width="82" height="82" alt="">';
+const exhibitPhoto = id => `./assets/exhibits/${id}.webp`;
+
+// Keep just the next decoded image nearby, including when a quest resumes.
+let nextImage;
+function prepareNextImage() {
+  if (navigator.connection?.saveData) return;
+  let src;
+  if (screen === 'welcome' && !progress.started) src = './assets/orbit.webp';
+  if (screen === 'briefing') src = './assets/yvonne-guide.webp';
+  if (screen === 'mission' || screen === 'reward') src = './assets/realme-pair.webp';
+  if (screen === 'instructions' || screen === 'map' || screen === 'confirmed' ||
+      screen === 'unlocked' || (screen === 'welcome' && progress.started)) {
+    const next = quest.sectors[progress.opened + (progress.ready || progress.pending ? 1 : 0)];
+    if (next) src = next.temporary ? './assets/orbit.webp' : exhibitPhoto(next.id);
+  }
+  if (!src || nextImage?.getAttribute('src') === src) return;
+  const image = new Image();
+  nextImage = image;
+  image.fetchPriority = 'low';
+  image.src = src;
+  image.decode?.().catch(() => {
+    if (nextImage === image) nextImage = undefined;
+  });
+}
 
 let mapController;
 let restoreSwipes = false;
@@ -132,7 +155,7 @@ function codeScreen() {
   const exhibit = quest.sectors[progress.opened];
   return `<section class="screen code-screen">
     ${exhibit.temporary ? earth : `<div class="card exhibit-photo">
-      <img src="${exhibitPhoto(exhibit.id)}" width="960" height="1280"
+      <img src="${exhibitPhoto(exhibit.id)}" fetchpriority="high" width="960" height="1280"
         alt="${exhibit.name} в экспозиции музея" style="object-position: center ${exhibit.focus}">
     </div>`}
     <article class="card briefing-card exhibit">
@@ -240,7 +263,7 @@ function prizeDialog() {
     <div class="prize-cover">
       <button type="button" class="prize-close" data-action="close-prizes" aria-label="Закрыть окно призов" autofocus>×</button>
       <h2 id="prize-title" class="display">Призы<br>квеста</h2>
-      <img src="./assets/realme-pair.png" class="prize-pair" width="416" height="416" alt="">
+      <img src="./assets/realme-pair.webp" class="prize-pair" width="416" height="416" alt="">
     </div>
     <div class="prize-copy">
       <p>Собери ракету «Восток» и запусти её в Центре управления полётами (ЦУП).</p>
@@ -277,7 +300,7 @@ const views = {
       ${title('<span class="operation-label">Операция</span> «Восток»', 'display')}
       <div class="hero-portrait" aria-hidden="true"></div>
       <button type="button" class="prize-badge" data-action="prizes" ${raffle?.hasTicket() ? '' : 'aria-haspopup="dialog" aria-controls="prizes"'}>
-        <span class="phones" aria-hidden="true"><img src="./assets/realme-17-ultra.png" width="3840" height="1300" alt=""></span>
+        <span class="phones" aria-hidden="true"><img src="./assets/realme-17-ultra.webp" width="3840" height="1300" alt=""></span>
         <span class="prize-label">${raffle?.badge() || 'Получай призы'}</span>
       </button>
     </div>
@@ -293,7 +316,7 @@ const views = {
     <div class="card briefing-card">
       <div class="eyebrow mono mission-label">Новое задание</div>
       ${title('Исследовательская<br>операция: космос')}
-      <p>Исследуй залы Музея космонавтики. Находи экспонаты, отвечай на вопросы и открывай новые секторы.</p>
+      <p>Исследуй залы Музея космонавтики. Находи экспонаты, отвечай на вопросы и открывай новые&nbsp;секторы.</p>
     </div>
     <div class="actions">${button('Начать путешествие', 'instructions')}</div>
   </section>`,
@@ -364,6 +387,7 @@ function syncAnswerViewport() {
     // Until we leave this question, let the native viewport grow as the keyboard retreats.
     shell.style.setProperty('--rotated-answer-height', '100dvh');
     shell.style.removeProperty('--answer-rest-height');
+    shell.style.removeProperty('--nav-height');
     codeScreenHeight = shell.clientHeight;
     codeScreenWidth = innerWidth;
   }
@@ -374,11 +398,17 @@ function syncAnswerViewport() {
     const stable = inTelegram && telegram.viewportStableHeight > 0 ? telegram.viewportStableHeight : Infinity;
     if (Math.min(visible, stable) >= codeScreenHeight - 80) {
       shell.style.removeProperty('--answer-rest-height');
+      shell.style.removeProperty('--nav-height');
       codeScreenHeight = 0;
     }
   } else {
     shell.style.setProperty('--answer-rest-height', codeScreenHeight + 'px');
-    shell.style.setProperty('--answer-keyboard-space', Math.max(0, shell.clientHeight - visible) + 'px');
+    const inset = Math.max(0, shell.clientHeight - visible) + 'px';
+    if (shell.style.getPropertyValue('--answer-keyboard-space') !== inset) {
+      shell.style.setProperty('--answer-keyboard-space', inset);
+      const scroll = shell.querySelector('.screen-scroll');
+      scroll.scrollTop = scroll.scrollHeight;
+    }
   }
 }
 
@@ -389,6 +419,7 @@ function openAnswer() {
   const scroll = shell.querySelector('.screen-scroll');
   const opener = shell.querySelector('[data-action="open-answer"]');
   questionScrollTop = scroll.scrollTop;
+  shell.style.setProperty('--nav-height', getComputedStyle(shell).getPropertyValue('--nav-height'));
   codeScreenHeight = shell.clientHeight;
   codeScreenWidth = innerWidth;
   opener.setAttribute('aria-expanded', 'true');
@@ -425,13 +456,14 @@ function render(animate = true) {
   codeViewport.disconnect();
   codeScreenHeight = 0;
   dockSize.disconnect();
-  const showBrand = !['map','assembly','unlocked'].includes(screen);
+  const showBrand = !['map','unlocked'].includes(screen);
   const localBack = screen !== 'welcome' && !inTelegram ? button('←', 'back', 'back ghost') : '';
   app.innerHTML = `<div class="app-shell" data-screen="${screen}" ${animate ? 'data-enter' : ''}>
     ${localBack}
     ${showBrand ? `<header>
       <button class="brand-restart" type="button" data-action="restart" aria-label="Начать квест заново — Endfield × Музей космонавтики" title="Начать квест заново">${brand}</button>
     </header>` : ''}
+    ${screen === 'unlocked' ? '<header class="install-header"><p class="eyebrow mono mission-label">Сборка ракеты</p></header>' : ''}
     <div class="screen-scroll">
       ${views[screen]()}
     </div>
@@ -448,11 +480,7 @@ function render(animate = true) {
   }
   syncMapSwipes();
   if (screen === 'assembly' || screen === 'unlocked') Assembly.mount();
-  if (screen === 'map' && animate && progress.opened < total && !quest.sectors[progress.opened].temporary && !progress.pending && !navigator.connection?.saveData) {
-    const photo = new Image();
-    photo.fetchPriority = 'low';
-    photo.src = exhibitPhoto(quest.sectors[progress.opened].id);
-  }
+  prepareNextImage();
   const actions = app.querySelector('.screen .actions');
   if (actions && !actions.childElementCount) actions.remove();
   const words = document.createTreeWalker(app, NodeFilter.SHOW_TEXT);
@@ -665,24 +693,26 @@ app.addEventListener('input', event => {
   if (code.length === 4) checkAnswer(field.form);
 });
 
-function dismissCodeKeyboard(form) {
-  const shell = form.closest('.app-shell');
-  const restoredHeight = () => Math.min(visibleAnswerHeight(shell),
-    inTelegram && telegram.viewportStableHeight > 0 ? telegram.viewportStableHeight : Infinity);
-  const wasShortened = shell.clientHeight - restoredHeight() > 8;
-  form.elements.code.blur();
-  if (!wasShortened) return true;
-
-  // The result also uses Telegram's stable height, which can arrive after visualViewport.
-  return new Promise(resolve => {
-    const deadline = performance.now() + 1000;
-    function checkHeight() {
-      if (!form.isConnected || restoredHeight() >= shell.clientHeight - 8) resolve(true);
-      else if (performance.now() >= deadline) resolve(false);
-      else requestAnimationFrame(checkHeight);
+// The native keyboard, visual viewport and Telegram sheet can finish resizing
+// in different frames. Lay out the result at the height measured before focus.
+function holdResultHeight(height, width, navHeight) {
+  const shell = app.querySelector('.app-shell');
+  const deadline = performance.now() + 1000;
+  function settle() {
+    if (!shell.isConnected) return;
+    const stable = inTelegram && telegram.viewportStableHeight > 0 ? telegram.viewportStableHeight : Infinity;
+    const restored = Math.min(visibleAnswerHeight(shell), stable) >= height - 8;
+    if (restored || innerWidth !== width || performance.now() >= deadline) {
+      shell.style.removeProperty('min-height');
+      shell.style.removeProperty('--nav-height');
+      if (!restored) shell.style.height = '100dvh';
+      return;
     }
-    requestAnimationFrame(checkHeight);
-  });
+    requestAnimationFrame(settle);
+  }
+  shell.style.minHeight = height + 'px';
+  shell.style.setProperty('--nav-height', navHeight);
+  settle();
 }
 
 app.addEventListener('submit', event => {
@@ -691,7 +721,7 @@ app.addEventListener('submit', event => {
   checkAnswer(event.target);
 });
 
-async function checkAnswer(form) {
+function checkAnswer(form) {
   if (screen !== 'code' || progress.opened >= total || code.length !== 4 || form.hidden || form.elements.code.readOnly) return;
   form.elements.code.readOnly = true;
   form.querySelector('.answer-close').disabled = true;
@@ -699,21 +729,19 @@ async function checkAnswer(form) {
   const expectedCode = testAnswer ?? quest.sectors[progress.opened].code;
   const valid = code === expectedCode;
   haptic(valid ? 'success' : 'error');
-  const keyboardClosed = dismissCodeKeyboard(form);
   if (valid) {
     progress.pending = true;
     save();
-  } else {
-    form.classList.add('rejecting');
-    await new Promise(resolve => setTimeout(resolve, 420));
   }
-  const hostRestored = await keyboardClosed;
-  if (form.isConnected) {
-    const rotated = form.closest('.app-shell').style.getPropertyValue('--rotated-answer-height');
-    go(valid ? 'confirmed' : 'incorrect');
-    // A rotated or unresponsive webview may still be catching up with its native bounds.
-    if (rotated || !hostRestored) app.querySelector('.app-shell').style.height = '100dvh';
-  }
+  const shell = form.closest('.app-shell');
+  const height = shell.clientHeight;
+  const width = innerWidth;
+  const navHeight = getComputedStyle(shell).getPropertyValue('--nav-height');
+  // Never leave a completed PIN visible in the space reserved for the keyboard.
+  form.hidden = true;
+  form.elements.code.blur();
+  go(valid ? 'confirmed' : 'incorrect');
+  holdResultHeight(height, width, navHeight);
 }
 
 // iOS can resize the visible viewport without resizing the layout viewport.
@@ -743,9 +771,3 @@ if (inTelegram) {
 }
 render();
 if (inTelegram) telegram.ready();
-window.addEventListener('load', () => {
-  if (screen !== 'welcome' || navigator.connection?.saveData) return;
-  const nextImage = new Image();
-  nextImage.fetchPriority = 'low';
-  nextImage.src = './assets/observation-deck.png';
-}, { once: true });
